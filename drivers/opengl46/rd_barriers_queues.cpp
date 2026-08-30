@@ -114,7 +114,7 @@ void RenderingDeviceDriverGL46::command_pipeline_barrier(
 		}
 	}
 
-	if (barrier != 0 && glMemoryBarrier) {
+	if (barrier != 0 && GLMEMORYBARRIER) {
 		// GL_ALL_BARRIER_BITS recursively expands; only emit when meaningful.
 		GLMEMORYBARRIER(barrier & ~GL_ALL_BARRIER_BITS);
 		if (barrier & GL_ALL_BARRIER_BITS) {

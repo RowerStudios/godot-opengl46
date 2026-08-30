@@ -1,11 +1,5 @@
 #include "rendering_device_driver_gl46.h"
 #include "gl46_loader.h"
-#ifndef GLSAMPLERPARAMETERFV
-#define GLSAMPLERPARAMETERFV glSamplerParameterfv
-#endif
-#ifndef glSamplerParameterfv
-// Fallback: not in loader, declare directly via glext
-#endif
 #include "core/string/print_string.h"
 
 #include "core/templates/hash_map.h"

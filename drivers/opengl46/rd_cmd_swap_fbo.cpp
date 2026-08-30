@@ -149,7 +149,7 @@ RenderingDeviceDriver::FramebufferID RenderingDeviceDriverGL46::framebuffer_crea
 
 	// Legacy FBO entry points (GL 3.x core) are resolved via glad and are safe
 	// to call directly; the GL46 DSA framebuffer helpers are not in the loader.
-	glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+	GLBINDFRAMEBUFFER(GL_FRAMEBUFFER, fbo);
 
 	RenderPassData *rp = nullptr;
 	HashMap<uint64_t, RenderPassData *>::Iterator rp_it = render_passes.find(p_render_pass.id);
@@ -169,9 +169,9 @@ RenderingDeviceDriver::FramebufferID RenderingDeviceDriverGL46::framebuffer_crea
 
 		if (rp && rp->has_depth && i == p_attachments.size() - 1) {
 			// Best-effort: treat the final attachment of a depth render pass as depth.
-			glFramebufferTexture(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, tex, 0);
+			GLFRAMEBUFFERTEXTURE(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, tex, 0);
 		} else {
-			glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, tex, 0);
+			GLFRAMEBUFFERTEXTURE2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, tex, 0);
 			draw_buffers.push_back(attachment);
 			color_index++;
 		}
@@ -181,8 +181,8 @@ RenderingDeviceDriver::FramebufferID RenderingDeviceDriverGL46::framebuffer_crea
 		GLDRAWBUFFERS(draw_buffers.size(), draw_buffers.ptr());
 	}
 
-	GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	GLenum status = GLCHECKFRAMEBUFFERSTATUS(GL_FRAMEBUFFER);
+	GLBINDFRAMEBUFFER(GL_FRAMEBUFFER, 0);
 
 	if (status != GL_FRAMEBUFFER_COMPLETE) {
 		GLDELETEFRAMEBUFFERS(1, &fbo);

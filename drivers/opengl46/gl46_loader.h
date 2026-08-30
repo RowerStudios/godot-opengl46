@@ -124,6 +124,10 @@
 	GL46_F(void, GLDELETEVERTEXARRAYS, glDeleteVertexArrays, (GLsizei n, const GLuint *arrays)) \
 	GL46_F(void, GLSAMPLERPARAMETERFV, glSamplerParameterfv, (GLuint sampler, GLenum pname, const GLfloat *param)) \
 	GL46_F(void, GLGENFRAMEBUFFERS, glGenFramebuffers, (GLsizei n, GLuint *framebuffers)) \
+	GL46_F(void, GLBINDFRAMEBUFFER, glBindFramebuffer, (GLenum target, GLuint framebuffer)) \
+	GL46_F(void, GLFRAMEBUFFERTEXTURE, glFramebufferTexture, (GLenum target, GLenum attachment, GLuint texture, GLint level)) \
+	GL46_F(void, GLFRAMEBUFFERTEXTURE2D, glFramebufferTexture2D, (GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level)) \
+	GL46_F(GLenum, GLCHECKFRAMEBUFFERSTATUS, glCheckFramebufferStatus, (GLenum target)) \
 
 #define GL46_F(ret, var, glname, args) extern ret (*var)args;
 GL46_FUNCS
