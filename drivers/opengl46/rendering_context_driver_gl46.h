@@ -18,14 +18,17 @@
 
 #ifdef X11_ENABLED
 
-#include <X11/Xlib.h>
-#include <GL/glx.h>
+// Forward-declare X11/GLX types without pulling <X11/Xlib.h> / <GL/glx.h> into
+// the header (they collide with glad's gl.h when this header is included from
+// DisplayServerX11). The driver .cpp includes the real headers.
+struct _XDisplay;
+struct __GLXcontextRec;
 
 class RenderingContextDriverGL46X11 : public RenderingContextDriver {
 public:
 	struct WindowPlatformData {
-		Display *display = nullptr;
-		::Window window = 0;
+		void *display;
+		unsigned long window;
 	};
 
 	virtual Error initialize() override;
@@ -59,7 +62,7 @@ public:
 
 private:
 	struct Surface {
-		::Window x11_window = 0;
+		unsigned long x11_window = 0;
 		uint32_t width = 0;
 		uint32_t height = 0;
 		DisplayServerEnums::VSyncMode vsync_mode = DisplayServerEnums::VSYNC_ENABLED;
@@ -70,8 +73,8 @@ private:
 		bool needs_resize = false;
 	};
 
-	Display *x11_display = nullptr;
-	GLXContext glx_context = nullptr;
+	struct _XDisplay *x11_display = nullptr;
+	struct __GLXcontextRec *glx_context = nullptr;
 	HashMap<uint64_t, Surface> surfaces;
 	uint64_t surface_counter = 1;
 	Device device;

@@ -2,6 +2,9 @@
 
 #ifdef X11_ENABLED
 
+#include <X11/Xlib.h>
+#include <GL/glx.h>
+
 #include "rendering_device_driver_gl46.h"
 #include "core/string/print_string.h"
 
@@ -117,8 +120,8 @@ RenderingContextDriver::SurfaceID RenderingContextDriverGL46X11::surface_create(
 	ERR_FAIL_COND_V(p_platform_data == nullptr, 0);
 	const WindowPlatformData *wpd = static_cast<const WindowPlatformData *>(p_platform_data);
 
-	x11_display = wpd->display;
-	::Window window = wpd->window;
+	x11_display = static_cast<struct _XDisplay *>(wpd->display);
+	::Window window = static_cast<::Window>(wpd->window);
 
 	if (glx_context == nullptr) {
 		glx_context = gl46_create_context(x11_display, window);
