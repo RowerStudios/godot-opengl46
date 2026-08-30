@@ -1,6 +1,13 @@
 #include "gl46_loader.h"
 
+#ifdef X11_ENABLED
+#include <GL/glx.h>
+#endif
+
 void gl46_load_functions() {
-	// No-op: with GL_GLEXT_PROTOTYPES every entry point links directly
-	// against libGL. Kept for API compatibility with RenderingDeviceDriverGL46::initialize().
+#ifdef X11_ENABLED
+#define GL46_F(ret, var, glname, args) var = (PFN##var##PROC)glXGetProcAddressARB((const GLubyte*)#glname);
+GL46_FUNCS
+#undef GL46_F
+#endif
 }

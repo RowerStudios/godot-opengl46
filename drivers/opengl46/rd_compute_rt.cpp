@@ -39,8 +39,8 @@ void RenderingDeviceDriverGL46::command_bind_compute_uniform_sets(CommandBufferI
 		uint32_t binding = p_first_set_index + i;
 
 		for (uint32_t b = 0; b < (uint32_t)data->buffers.size(); b++) {
-			glBindBufferBase(GL_UNIFORM_BUFFER, binding, data->buffers[b]);
-			glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding, data->buffers[b]);
+			GLBINDBUFFERBASE(GL_UNIFORM_BUFFER, binding, data->buffers[b]);
+			GLBINDBUFFERBASE(GL_SHADER_STORAGE_BUFFER, binding, data->buffers[b]);
 		}
 	}
 }
@@ -51,8 +51,8 @@ void RenderingDeviceDriverGL46::command_compute_dispatch(CommandBufferID p_cmd_b
 		glUseProgram((*cb)->pipeline);
 	}
 
-	glDispatchCompute(p_x_groups, p_y_groups, p_z_groups);
-	glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT);
+	GLDISPATCHCOMPUTE(p_x_groups, p_y_groups, p_z_groups);
+	GLMEMORYBARRIER(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT);
 }
 
 void RenderingDeviceDriverGL46::command_compute_dispatch_indirect(CommandBufferID p_cmd_buffer, BufferID p_indirect_buffer, uint64_t p_offset) {
@@ -68,10 +68,9 @@ void RenderingDeviceDriverGL46::command_compute_dispatch_indirect(CommandBufferI
 	}
 
 	glBindBuffer(GL_DISPATCH_INDIRECT_BUFFER, indirect);
-	glDispatchComputeIndirect((GLintptr)p_offset);
+	GLDISPATCHCOMPUTEINDIRECT((GLintptr)p_offset);
 }
-
-PipelineID RenderingDeviceDriverGL46::compute_pipeline_create(ShaderID p_shader, VectorView<PipelineSpecializationConstant> p_specialization_constants) {
+RenderingDeviceDriver::PipelineID RenderingDeviceDriverGL46::compute_pipeline_create(ShaderID p_shader, VectorView<PipelineSpecializationConstant> p_specialization_constants) {
 	// Build a compute pipeline that reuses the GL program stored for the shader.
 	// Specialization constants are ignored for now (best-effort).
 	GLuint *program = programs.get((uint64_t)p_shader.id);
@@ -81,15 +80,13 @@ PipelineID RenderingDeviceDriverGL46::compute_pipeline_create(ShaderID p_shader,
 	pipelines[new_id] = prog;
 	return PipelineID(new_id);
 }
-
-AccelerationStructureID RenderingDeviceDriverGL46::blas_create(VectorView<AccelerationStructureGeometry> p_geometries, BitField<AccelerationStructureFlagBits> p_flags) {
+RenderingDeviceDriver::AccelerationStructureID RenderingDeviceDriverGL46::blas_create(VectorView<AccelerationStructureGeometry> p_geometries, BitField<AccelerationStructureFlagBits> p_flags) {
 	// TODO(GL46): ray tracing is not supported by OpenGL 4.6
 	uint64_t new_id = s_accel_counter++;
 	acceleration_structures[new_id] = 0; // dummy GL object
 	return AccelerationStructureID(new_id);
 }
-
-AccelerationStructureID RenderingDeviceDriverGL46::tlas_create(uint32_t p_max_instance_count, BitField<AccelerationStructureFlagBits> p_flags) {
+RenderingDeviceDriver::AccelerationStructureID RenderingDeviceDriverGL46::tlas_create(uint32_t p_max_instance_count, BitField<AccelerationStructureFlagBits> p_flags) {
 	// TODO(GL46): ray tracing is not supported by OpenGL 4.6
 	uint64_t new_id = s_accel_counter++;
 	acceleration_structures[new_id] = 0; // dummy GL object
@@ -122,8 +119,7 @@ uint32_t RenderingDeviceDriverGL46::acceleration_structure_get_scratch_size_byte
 	// TODO(GL46): ray tracing is not supported by OpenGL 4.6
 	return 0;
 }
-
-RaytracingPipelineID RenderingDeviceDriverGL46::raytracing_pipeline_create(VectorView<PipelineShader> p_shaders, VectorView<uint32_t> p_raygen_shader_indices, VectorView<uint32_t> p_miss_shader_indices, VectorView<HitGroup> p_hit_groups, uint32_t p_max_trace_recursion_depth, ShaderID p_layout_defining_shader) {
+RenderingDeviceDriver::RaytracingPipelineID RenderingDeviceDriverGL46::raytracing_pipeline_create(VectorView<PipelineShader> p_shaders, VectorView<uint32_t> p_raygen_shader_indices, VectorView<uint32_t> p_miss_shader_indices, VectorView<HitGroup> p_hit_groups, uint32_t p_max_trace_recursion_depth, ShaderID p_layout_defining_shader) {
 	// TODO(GL46): ray tracing is not supported by OpenGL 4.6
 	uint64_t new_id = s_raytracing_pipeline_counter++;
 	raytracing_pipelines[new_id] = 0; // dummy GL object

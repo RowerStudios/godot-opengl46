@@ -113,27 +113,27 @@ static GLuint gl46_compile_spirv_stage(const Vector<uint8_t> &p_spirv, Rendering
 		return 0;
 	}
 
-	GLuint sh = glCreateShader(gl46_stage_enum(p_stage));
+	GLuint sh = GLCREATESHADER(gl46_stage_enum(p_stage));
 	if (sh == 0) {
 		return 0;
 	}
 	CharString cs = source.utf8();
 	const char *src = cs.get_data();
-	glShaderSource(sh, 1, &src, nullptr);
-	glCompileShader(sh);
+	GLSHADERSOURCE(sh, 1, &src, nullptr);
+	GLCOMPILESHADER(sh);
 
 	GLint compiled = GL_FALSE;
-	glGetShaderiv(sh, GL_COMPILE_STATUS, &compiled);
+	GLGETSHADERIV(sh, GL_COMPILE_STATUS, &compiled);
 	if (compiled != GL_TRUE) {
 		GLint len = 0;
-		glGetShaderiv(sh, GL_INFO_LOG_LENGTH, &len);
+		GLGETSHADERIV(sh, GL_INFO_LOG_LENGTH, &len);
 		if (len > 0) {
 			Vector<char> log;
 			log.resize(len + 1);
-			glGetShaderInfoLog(sh, len, nullptr, log.ptr());
+			GLGETSHADERINFOLOG(sh, len, nullptr, log.ptr());
 			print_error(vformat("GL46: shader stage %d failed to compile:\n%s", (int)p_stage, String(log.ptr())));
 		}
-		glDeleteShader(sh);
+		GLDELETESHADER(sh);
 		return 0;
 	}
 	return sh;
@@ -166,7 +166,7 @@ RenderingDeviceDriver::ShaderID RenderingDeviceDriverGL46::shader_create_from_co
 		return ShaderID(0);
 	}
 
-	GLuint program = glCreateProgram();
+	GLuint program = GLCREATEPROGRAM();
 	if (program == 0) {
 		return ShaderID(0);
 	}
@@ -190,21 +190,21 @@ RenderingDeviceDriver::ShaderID RenderingDeviceDriverGL46::shader_create_from_co
 			break;
 		}
 
-		glAttachShader(program, sh);
-		glDeleteShader(sh); // Flag for deletion once linked.
+		GLATTACHSHADER(program, sh);
+		GLDELETESHADER(sh); // Flag for deletion once linked.
 	}
 
 	if (ok) {
-		glLinkProgram(program);
+		GLLINKPROGRAM(program);
 		GLint linked = GL_FALSE;
-		glGetProgramiv(program, GL_LINK_STATUS, &linked);
+		GLGETPROGRAMIV(program, GL_LINK_STATUS, &linked);
 		if (linked != GL_TRUE) {
 			GLint len = 0;
-			glGetProgramiv(program, GL_INFO_LOG_LENGTH, &len);
+			GLGETPROGRAMIV(program, GL_INFO_LOG_LENGTH, &len);
 			if (len > 0) {
 				Vector<char> log;
 				log.resize(len + 1);
-				glGetProgramInfoLog(program, len, nullptr, log.ptr());
+				GLGETPROGRAMINFOLOG(program, len, nullptr, log.ptr());
 				print_error(vformat("GL46: program link failed: %s", String(log.ptr())));
 			}
 			ok = false;
@@ -212,7 +212,7 @@ RenderingDeviceDriver::ShaderID RenderingDeviceDriverGL46::shader_create_from_co
 	}
 
 	if (!ok) {
-		glDeleteProgram(program);
+		GLDELETEPROGRAM(program);
 		return ShaderID(0);
 	}
 
@@ -227,8 +227,8 @@ void RenderingDeviceDriverGL46::shader_free(ShaderID p_shader) {
 	if (!it) {
 		return;
 	}
-	glDeleteProgram(it->value);
-	programs.remove(key);
+	GLDELETEPROGRAM(it->value);
+	programs.erase(key);
 }
 
 void RenderingDeviceDriverGL46::shader_destroy_modules(ShaderID p_shader) {
@@ -307,7 +307,7 @@ void RenderingDeviceDriverGL46::uniform_set_free(UniformSetID p_uniform_set) {
 		return;
 	}
 	memdelete(it->value);
-	uniform_sets.remove(key);
+	uniform_sets.erase(key);
 }
 
 void RenderingDeviceDriverGL46::command_uniform_set_prepare_for_use(CommandBufferID p_cmd_buffer, UniformSetID p_uniform_set, ShaderID p_shader, uint32_t p_set_index) {
@@ -350,11 +350,11 @@ RenderingDeviceDriver::PipelineID RenderingDeviceDriverGL46::render_pipeline_cre
 	GLuint program = pit->value;
 
 	GLuint pipeline = 0;
-	glCreateProgramPipelines(1, &pipeline);
+	GLCREATEPROGRAMPIPELINES(1, &pipeline);
 	if (pipeline == 0) {
 		return PipelineID(0);
 	}
-	glUseProgramStages(pipeline, GL_ALL_SHADER_BITS, program);
+	GLUSEPROGRAMSTAGES(pipeline, GL_ALL_SHADER_BITS, program);
 
 	PipelineStateGL46 state;
 	switch (p_render_primitive) {
@@ -417,8 +417,8 @@ void RenderingDeviceDriverGL46::pipeline_free(PipelineID p_pipeline) {
 	if (!it) {
 		return;
 	}
-	glDeleteProgramPipelines(1, &it->value);
-	pipelines.remove(key);
+	GLDELETEPROGRAMPIPELINES(1, &it->value);
+	pipelines.erase(key);
 	s_pipeline_states.erase(key);
 }
 
@@ -454,7 +454,7 @@ void RenderingDeviceDriverGL46::command_bind_render_pipeline(CommandBufferID p_c
 	}
 	CommandBufferData *cb = cit->value;
 	cb->pipeline = pit->value;
-	glBindProgramPipeline(pit->value);
+	GLBINDPROGRAMPIPELINE(pit->value);
 
 	HashMap<uint64_t, PipelineStateGL46>::Iterator sit = s_pipeline_states.find((uint64_t)p_pipeline.id);
 	if (sit) {
@@ -497,14 +497,14 @@ void RenderingDeviceDriverGL46::command_bind_render_uniform_sets(CommandBufferID
 		}
 		UniformSetData *usd = it->value;
 		for (GLuint buf : usd->buffers) {
-			glBindBufferBase(GL_UNIFORM_BUFFER, unit, buf);
+			GLBINDBUFFERBASE(GL_UNIFORM_BUFFER, unit, buf);
 			unit++;
 		}
 		for (uint32_t t = 0; t < (uint32_t)usd->textures.size(); t++) {
-			glActiveTexture(GL_TEXTURE0 + unit);
-			glBindTexture(GL_TEXTURE_2D, usd->textures[t]);
+			GLACTIVETEXTURE(GL_TEXTURE0 + unit);
+			GLBINDTEXTURE(GL_TEXTURE_2D, usd->textures[t]);
 			if (t < (uint32_t)usd->samplers.size()) {
-				glBindSampler(unit, usd->samplers[t]);
+				GLBINDSAMPLER(unit, usd->samplers[t]);
 			}
 			unit++;
 		}

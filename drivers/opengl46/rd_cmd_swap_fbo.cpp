@@ -7,8 +7,7 @@
 static uint64_t s_cmd_buffer_counter = 1;
 static uint64_t s_swap_chain_counter = 1;
 static uint64_t s_framebuffer_counter = 1;
-
-CommandBufferID RenderingDeviceDriverGL46::command_buffer_create(CommandPoolID p_cmd_pool) {
+RenderingDeviceDriver::CommandBufferID RenderingDeviceDriverGL46::command_buffer_create(CommandPoolID p_cmd_pool) {
 	(void)p_cmd_pool; // GL command buffers are not bound to a real pool.
 
 	CommandBufferData *cb = memnew(CommandBufferData);
@@ -59,8 +58,7 @@ void RenderingDeviceDriverGL46::command_buffer_execute_secondary(CommandBufferID
 	}
 	(void)p_secondary_cmd_buffers;
 }
-
-SwapChainID RenderingDeviceDriverGL46::swap_chain_create(RenderingContextDriver::SurfaceID p_surface) {
+RenderingDeviceDriver::SwapChainID RenderingDeviceDriverGL46::swap_chain_create(RenderingContextDriver::SurfaceID p_surface) {
 	SwapChainData *sc = memnew(SwapChainData);
 	uint64_t id = s_swap_chain_counter++;
 	sc->width = 1;
@@ -86,8 +84,7 @@ Error RenderingDeviceDriverGL46::swap_chain_resize(CommandQueueID p_cmd_queue, S
 	it->value->needs_resize = false;
 	return OK;
 }
-
-FramebufferID RenderingDeviceDriverGL46::swap_chain_acquire_framebuffer(CommandQueueID p_cmd_queue, SwapChainID p_swap_chain, bool &r_resize_required) {
+RenderingDeviceDriver::FramebufferID RenderingDeviceDriverGL46::swap_chain_acquire_framebuffer(CommandQueueID p_cmd_queue, SwapChainID p_swap_chain, bool &r_resize_required) {
 	(void)p_cmd_queue;
 
 	HashMap<uint64_t, SwapChainData *>::Iterator it = swap_chains.find(p_swap_chain.id);
@@ -102,7 +99,7 @@ FramebufferID RenderingDeviceDriverGL46::swap_chain_acquire_framebuffer(CommandQ
 	// Lazily create an FBO for the swap chain. A real implementation would bind
 	// the windowing-system-provided default framebuffer (0) here.
 	if (sc->fbo == 0) {
-		glGenFramebuffers(1, &sc->fbo);
+		GLGENFRAMEBUFFERS(1, &sc->fbo);
 	}
 
 	// The swap-chain FBO is owned by SwapChainData and freed in swap_chain_free,
@@ -110,19 +107,16 @@ FramebufferID RenderingDeviceDriverGL46::swap_chain_acquire_framebuffer(CommandQ
 	uint64_t id = s_framebuffer_counter++;
 	return FramebufferID{id};
 }
-
-RenderPassID RenderingDeviceDriverGL46::swap_chain_get_render_pass(SwapChainID p_swap_chain) {
+RenderingDeviceDriver::RenderPassID RenderingDeviceDriverGL46::swap_chain_get_render_pass(SwapChainID p_swap_chain) {
 	(void)p_swap_chain;
 	// No explicit render pass object is required for the default swap chain.
 	return RenderPassID{};
 }
-
-DataFormat RenderingDeviceDriverGL46::swap_chain_get_format(SwapChainID p_swap_chain) {
+RenderingDeviceCommons::DataFormat RenderingDeviceDriverGL46::swap_chain_get_format(SwapChainID p_swap_chain) {
 	(void)p_swap_chain;
 	return RenderingDeviceDriver::DATA_FORMAT_R8G8B8A8_UNORM;
 }
-
-ColorSpace RenderingDeviceDriverGL46::swap_chain_get_color_space(SwapChainID p_swap_chain) {
+RenderingDeviceCommons::ColorSpace RenderingDeviceDriverGL46::swap_chain_get_color_space(SwapChainID p_swap_chain) {
 	(void)p_swap_chain;
 	return RenderingDeviceDriver::COLOR_SPACE_REC709_NONLINEAR_SRGB;
 }
@@ -138,18 +132,17 @@ void RenderingDeviceDriverGL46::swap_chain_free(SwapChainID p_swap_chain) {
 		return;
 	}
 	if (it->value->fbo != 0) {
-		glDeleteFramebuffers(1, &it->value->fbo);
+		GLDELETEFRAMEBUFFERS(1, &it->value->fbo);
 	}
 	memdelete(it->value);
-	swap_chains.erase(it);
+	swap_chains.remove(it);
 }
-
-FramebufferID RenderingDeviceDriverGL46::framebuffer_create(RenderPassID p_render_pass, VectorView<TextureID> p_attachments, uint32_t p_width, uint32_t p_height) {
+RenderingDeviceDriver::FramebufferID RenderingDeviceDriverGL46::framebuffer_create(RenderPassID p_render_pass, VectorView<TextureID> p_attachments, uint32_t p_width, uint32_t p_height) {
 	(void)p_width;
 	(void)p_height;
 
 	GLuint fbo = 0;
-	glGenFramebuffers(1, &fbo);
+	GLGENFRAMEBUFFERS(1, &fbo);
 	if (fbo == 0) {
 		return FramebufferID{};
 	}
@@ -185,14 +178,14 @@ FramebufferID RenderingDeviceDriverGL46::framebuffer_create(RenderPassID p_rende
 	}
 
 	if (draw_buffers.size() > 0) {
-		glDrawBuffers(draw_buffers.size(), draw_buffers.ptr());
+		GLDRAWBUFFERS(draw_buffers.size(), draw_buffers.ptr());
 	}
 
 	GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 	if (status != GL_FRAMEBUFFER_COMPLETE) {
-		glDeleteFramebuffers(1, &fbo);
+		GLDELETEFRAMEBUFFERS(1, &fbo);
 		return FramebufferID{};
 	}
 
@@ -207,7 +200,7 @@ void RenderingDeviceDriverGL46::framebuffer_free(FramebufferID p_framebuffer) {
 		return;
 	}
 	if (it->value != 0) {
-		glDeleteFramebuffers(1, &it->value);
+		GLDELETEFRAMEBUFFERS(1, &it->value);
 	}
-	framebuffers.erase(it);
+	framebuffers.remove(it);
 }

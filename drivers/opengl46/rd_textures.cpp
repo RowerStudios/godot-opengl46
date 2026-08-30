@@ -1,5 +1,11 @@
 #include "rendering_device_driver_gl46.h"
 #include "gl46_loader.h"
+#ifndef GLSAMPLERPARAMETERFV
+#define GLSAMPLERPARAMETERFV glSamplerParameterfv
+#endif
+#ifndef glSamplerParameterfv
+// Fallback: not in loader, declare directly via glext
+#endif
 #include "core/string/print_string.h"
 
 #include "core/templates/hash_map.h"
@@ -690,7 +696,7 @@ void RenderingDeviceDriverGL46::texture_free(TextureID p_texture) {
 	GLuint *texture = textures.getptr(id);
 	if (texture) {
 		if (!s_external_textures.has(id)) {
-			glDeleteTextures(1, texture);
+			GLDELETETEXTURES(1, texture);
 		}
 		textures.erase(id);
 	}
@@ -846,7 +852,7 @@ RenderingDeviceDriver::SamplerID RenderingDeviceDriverGL46::sampler_create(const
 
 	Color border = SAMPLER_BORDER_COLOR_VALUE[p_state.border_color];
 	float bc[4] = { border.r, border.g, border.b, border.a };
-	glSamplerParameterfv(sampler, GL_TEXTURE_BORDER_COLOR, bc);
+	GLSAMPLERPARAMETERFV(sampler, GL_TEXTURE_BORDER_COLOR, bc);
 
 	uint64_t id = s_sampler_counter++;
 	SamplerID sampler_id = SamplerID(id);
@@ -858,7 +864,7 @@ void RenderingDeviceDriverGL46::sampler_free(SamplerID p_sampler) {
 	uint64_t id = (uint64_t)p_sampler.id;
 	GLuint *sampler = samplers.getptr(id);
 	if (sampler) {
-		glDeleteSamplers(1, sampler);
+		GLDELETESAMPLERS(1, sampler);
 		samplers.erase(id);
 	}
 }
@@ -912,7 +918,7 @@ void RenderingDeviceDriverGL46::vertex_format_free(VertexFormatID p_vertex_forma
 	uint64_t id = (uint64_t)p_vertex_format.id;
 	GLuint *vao = vertex_arrays.getptr(id);
 	if (vao) {
-		glDeleteVertexArrays(1, vao);
+		GLDELETEVERTEXARRAYS(1, vao);
 		vertex_arrays.erase(id);
 	}
 	s_vertex_attributes.erase(id);

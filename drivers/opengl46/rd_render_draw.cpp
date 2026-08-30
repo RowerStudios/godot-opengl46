@@ -77,7 +77,7 @@ void RenderingDeviceDriverGL46::render_pass_free(RenderPassID p_render_pass) {
 		return;
 	}
 	memdelete(it->value);
-	render_passes.remove(key);
+	render_passes.erase(key);
 }
 
 void RenderingDeviceDriverGL46::command_begin_render_pass(CommandBufferID p_cmd_buffer, RenderPassID p_render_pass, FramebufferID p_framebuffer, CommandBufferType p_cmd_buffer_type, const Rect2i &p_rect, VectorView<RenderPassClearValue> p_clear_values) {
@@ -95,7 +95,7 @@ void RenderingDeviceDriverGL46::command_begin_render_pass(CommandBufferID p_cmd_
 
 	if (rp != nullptr && fb != 0) {
 		if (rp->draw_buffers.size() > 0) {
-			glNamedFramebufferDrawBuffers(fb, rp->draw_buffers.size(), rp->draw_buffers.ptr());
+			GLNAMEDFRAMEBUFFERDRAWBUFFERS(fb, rp->draw_buffers.size(), rp->draw_buffers.ptr());
 		}
 	}
 
@@ -249,7 +249,7 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect(CommandBuff
 	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, buf);
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
-	glDrawElementsIndirect(mode, cb->index_type, (const void *)(size_t)p_offset);
+	GLDRAWELEMENTSINDIRECT(mode, cb->index_type, (const void *)(size_t)p_offset);
 }
 
 void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect_count(CommandBufferID p_cmd_buffer, BufferID p_indirect_buffer, uint64_t p_offset, BufferID p_count_buffer, uint64_t p_count_buffer_offset, uint32_t p_max_draw_count, uint32_t p_stride) {
@@ -294,9 +294,9 @@ void RenderingDeviceDriverGL46::command_render_draw_indirect(CommandBufferID p_c
 	GLenum mode = _gl_primitive_for(cb->pipeline);
 
 	if (p_draw_count > 1) {
-		glMultiDrawArraysIndirect(mode, (const void *)(size_t)p_offset, p_draw_count, p_stride);
+		GLMULTIDRAWARRAYSINDIRECT(mode, (const void *)(size_t)p_offset, p_draw_count, p_stride);
 	} else {
-		glDrawArraysIndirect(mode, (const void *)(size_t)p_offset);
+		GLDRAWARRAYSINDIRECT(mode, (const void *)(size_t)p_offset);
 	}
 }
 
@@ -425,15 +425,15 @@ void RenderingDeviceDriverGL46::command_resolve_texture(CommandBufferID p_cmd_bu
 	// Best-effort resolve via blit through temporary FBOs (dimensions unknown here;
 	// caller is expected to have sized things consistently). Layer selection TODO.
 	GLuint src_fbo = 0, dst_fbo = 0;
-	glCreateFramebuffers(1, &src_fbo);
-	glNamedFramebufferTexture(src_fbo, GL_COLOR_ATTACHMENT0, src, p_src_mipmap);
-	glCreateFramebuffers(1, &dst_fbo);
-	glNamedFramebufferTexture(dst_fbo, GL_COLOR_ATTACHMENT0, dst, p_dst_mipmap);
+	GLCREATEFRAMEBUFFERS(1, &src_fbo);
+	GLNAMEDFRAMEBUFFERTEXTURE(src_fbo, GL_COLOR_ATTACHMENT0, src, p_src_mipmap);
+	GLCREATEFRAMEBUFFERS(1, &dst_fbo);
+	GLNAMEDFRAMEBUFFERTEXTURE(dst_fbo, GL_COLOR_ATTACHMENT0, dst, p_dst_mipmap);
 
-	glBlitNamedFramebuffer(src_fbo, dst_fbo, 0, 0, 0, 0, 0, 0, 0, 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+	GLBLITNAMEDFRAMEBUFFER(src_fbo, dst_fbo, 0, 0, 0, 0, 0, 0, 0, 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 
-	glDeleteFramebuffers(1, &src_fbo);
-	glDeleteFramebuffers(1, &dst_fbo);
+	GLDELETEFRAMEBUFFERS(1, &src_fbo);
+	GLDELETEFRAMEBUFFERS(1, &dst_fbo);
 }
 
 void RenderingDeviceDriverGL46::command_clear_color_texture(CommandBufferID p_cmd_buffer, TextureID p_texture, TextureLayout p_texture_layout, const Color &p_color, const TextureSubresourceRange &p_subresources) {
@@ -490,7 +490,7 @@ void RenderingDeviceDriverGL46::command_copy_buffer_to_texture(CommandBufferID p
 			glPixelStorei(GL_UNPACK_ROW_LENGTH, r.row_pitch);
 		}
 		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, src);
-		glTextureSubImage3D(
+		GLTEXTURESUBIMAGE3D(
 				dst,
 				r.texture_subresource.mipmap,
 				r.texture_offset.x, r.texture_offset.y, r.texture_offset.z,
@@ -519,7 +519,7 @@ void RenderingDeviceDriverGL46::command_copy_texture_to_buffer(CommandBufferID p
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		const BufferTextureCopyRegion &r = p_regions[i];
 		glBindBuffer(GL_PIXEL_PACK_BUFFER, dst);
-		glGetTextureImage(
+		GLGETTEXTUREIMAGE(
 				src,
 				r.texture_subresource.mipmap,
 				GL_RGBA, GL_UNSIGNED_BYTE,

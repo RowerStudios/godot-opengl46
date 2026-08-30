@@ -109,22 +109,21 @@ void RenderingDeviceDriverGL46::command_pipeline_barrier(
 		const TextureBarrier &b = p_texture_barriers[i];
 		barrier |= gl46_access_bits_to_barrier(b.src_access);
 		barrier |= gl46_access_bits_to_barrier(b.dst_access);
-		if (glTextureBarrier) {
-			glTextureBarrier();
+		if (GLTEXTUREBARRIER) {
+			GLTEXTUREBARRIER();
 		}
 	}
 
 	if (barrier != 0 && glMemoryBarrier) {
 		// GL_ALL_BARRIER_BITS recursively expands; only emit when meaningful.
-		glMemoryBarrier(barrier & ~GL_ALL_BARRIER_BITS);
+		GLMEMORYBARRIER(barrier & ~GL_ALL_BARRIER_BITS);
 		if (barrier & GL_ALL_BARRIER_BITS) {
-			glMemoryBarrier(GL_ALL_BARRIER_BITS);
+			GLMEMORYBARRIER(GL_ALL_BARRIER_BITS);
 		}
 	}
 }
-
-FenceID RenderingDeviceDriverGL46::fence_create() {
-	GLsync sync = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+RenderingDeviceDriver::FenceID RenderingDeviceDriverGL46::fence_create() {
+	GLsync sync = GLFENCESYNC(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 	uint64_t id = s_fence_counter++;
 	fences[id] = (GLuint)(uintptr_t)sync;
 	return FenceID{id};
@@ -136,7 +135,7 @@ Error RenderingDeviceDriverGL46::fence_wait(FenceID p_fence) {
 		return ERR_CANT_CREATE;
 	}
 	GLsync sync = (GLsync)(uintptr_t)it->value;
-	GLenum res = glClientWaitSync(sync, GL_SYNC_FLUSH_COMMANDS_BIT, ~0ULL);
+	GLenum res = GLCLIENTWAITSYNC(sync, GL_SYNC_FLUSH_COMMANDS_BIT, ~0ULL);
 	if (res == GL_TIMEOUT_EXPIRED || res == GL_WAIT_FAILED || res == GL_FALSE) {
 		return ERR_CANT_CREATE;
 	}
@@ -150,12 +149,11 @@ void RenderingDeviceDriverGL46::fence_free(FenceID p_fence) {
 	}
 	GLsync sync = (GLsync)(uintptr_t)it->value;
 	if (sync) {
-		glDeleteSync(sync);
+		GLDELETESYNC(sync);
 	}
-	fences.erase(it);
+	fences.remove(it);
 }
-
-SemaphoreID RenderingDeviceDriverGL46::semaphore_create() {
+RenderingDeviceDriver::SemaphoreID RenderingDeviceDriverGL46::semaphore_create() {
 	// OpenGL has no cross-queue semaphores; track a dummy id for API compatibility.
 	uint64_t id = s_semaphore_counter++;
 	semaphores[id] = 0;
@@ -165,8 +163,7 @@ SemaphoreID RenderingDeviceDriverGL46::semaphore_create() {
 void RenderingDeviceDriverGL46::semaphore_free(SemaphoreID p_semaphore) {
 	semaphores.erase(p_semaphore.id);
 }
-
-CommandQueueFamilyID RenderingDeviceDriverGL46::command_queue_family_get(BitField<CommandQueueFamilyBits> p_cmd_queue_family_bits, RenderingContextDriver::SurfaceID p_surface) {
+RenderingDeviceDriver::CommandQueueFamilyID RenderingDeviceDriverGL46::command_queue_family_get(BitField<CommandQueueFamilyBits> p_cmd_queue_family_bits, RenderingContextDriver::SurfaceID p_surface) {
 	// GL46 is a single unified queue family (graphics/compute/transfer all on one).
 	// Use a stable id derived from the requested bits so multiple families can be
 	// distinguished if needed, but always return a valid family.
@@ -179,8 +176,7 @@ CommandQueueFamilyID RenderingDeviceDriverGL46::command_queue_family_get(BitFiel
 	// with real GL object ids by reserving the low range for families.
 	return CommandQueueFamilyID{id};
 }
-
-CommandQueueID RenderingDeviceDriverGL46::command_queue_create(CommandQueueFamilyID p_cmd_queue_family, bool p_identify_as_main_queue) {
+RenderingDeviceDriver::CommandQueueID RenderingDeviceDriverGL46::command_queue_create(CommandQueueFamilyID p_cmd_queue_family, bool p_identify_as_main_queue) {
 	uint64_t id = s_queue_counter++;
 	command_queues[id] = (GLuint)p_cmd_queue_family.id;
 	return CommandQueueID{id};
@@ -196,7 +192,7 @@ Error RenderingDeviceDriverGL46::command_queue_execute_and_present(CommandQueueI
 
 	if (p_cmd_fence) {
 		// Signal the fence by inserting a GL sync and storing it as the fence object.
-		GLsync sync = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+		GLsync sync = GLFENCESYNC(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 		fences[p_cmd_fence.id] = (GLuint)(uintptr_t)sync;
 	}
 
@@ -206,8 +202,7 @@ Error RenderingDeviceDriverGL46::command_queue_execute_and_present(CommandQueueI
 void RenderingDeviceDriverGL46::command_queue_free(CommandQueueID p_cmd_queue) {
 	command_queues.erase(p_cmd_queue.id);
 }
-
-CommandPoolID RenderingDeviceDriverGL46::command_pool_create(CommandQueueFamilyID p_cmd_queue_family, CommandBufferType p_cmd_buffer_type) {
+RenderingDeviceDriver::CommandPoolID RenderingDeviceDriverGL46::command_pool_create(CommandQueueFamilyID p_cmd_queue_family, CommandBufferType p_cmd_buffer_type) {
 	uint64_t id = s_pool_counter++;
 	command_pools[id] = (GLuint)p_cmd_queue_family.id;
 	return CommandPoolID{id};

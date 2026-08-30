@@ -5,7 +5,7 @@
 static uint64_t s_next_buffer_id = 1;
 
 // Texel format recorded per buffer (only meaningful for BUFFER_USAGE_TEXEL_BIT).
-static HashMap<uint64_t, DataFormat> s_buffer_texel_format;
+static HashMap<uint64_t, RenderingDeviceCommons::DataFormat> s_buffer_texel_format;
 // Persistent mapping base pointer per buffer (for buffer_persistent_map_advance).
 static HashMap<uint64_t, uint8_t *> s_buffer_persistent_map;
 
@@ -13,11 +13,10 @@ Error RenderingDeviceDriverGL46::initialize(uint32_t p_device_index, uint32_t p_
 	gl46_load_functions();
 	return OK;
 }
-
-BufferID RenderingDeviceDriverGL46::buffer_create(uint64_t p_size, BitField<BufferUsageBits> p_usage, MemoryAllocationType p_allocation_type, uint64_t p_frames_drawn) {
+RenderingDeviceDriver::BufferID RenderingDeviceDriverGL46::buffer_create(uint64_t p_size, BitField<BufferUsageBits> p_usage, MemoryAllocationType p_allocation_type, uint64_t p_frames_drawn) {
 	uint64_t id = s_next_buffer_id++;
 	GLuint gluint = 0;
-	glCreateBuffers(1, &gluint);
+	GLCREATEBUFFERS(1, &gluint);
 
 	GLbitfield flags = 0;
 	// Allow the buffer to be re-uploaded later and mapped for read/write.
@@ -27,7 +26,7 @@ BufferID RenderingDeviceDriverGL46::buffer_create(uint64_t p_size, BitField<Buff
 		flags |= GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
 	}
 
-	glNamedBufferStorage(gluint, p_size, nullptr, flags);
+	GLNAMEDBUFFERSTORAGE(gluint, p_size, nullptr, flags);
 
 	buffers[id] = gluint;
 	return BufferID(id);
@@ -51,13 +50,13 @@ void RenderingDeviceDriverGL46::buffer_free(BufferID p_buffer) {
 	// Drop any persistent mapping we may have established.
 	HashMap<uint64_t, uint8_t *>::Iterator pm = s_buffer_persistent_map.find(key);
 	if (pm) {
-		glUnmapNamedBuffer(gluint);
-		s_buffer_persistent_map.remove(key);
+		GLUNMAPNAMEDBUFFER(gluint);
+		s_buffer_persistent_map.erase(key);
 	}
 
-	s_buffer_texel_format.remove(key);
-	glDeleteBuffers(1, &gluint);
-	buffers.remove(key);
+	s_buffer_texel_format.erase(key);
+	GLDELETEBUFFERS(1, &gluint);
+	buffers.erase(key);
 }
 
 uint64_t RenderingDeviceDriverGL46::buffer_get_allocation_size(BufferID p_buffer) {
@@ -68,7 +67,7 @@ uint64_t RenderingDeviceDriverGL46::buffer_get_allocation_size(BufferID p_buffer
 	}
 
 	GLint64 sz = 0;
-	glGetNamedBufferParameteri64v(it->value, GL_BUFFER_SIZE, &sz);
+	GLGETNAMEDBUFFERPARAMETERI64V(it->value, GL_BUFFER_SIZE, &sz);
 	return (uint64_t)sz;
 }
 
@@ -79,7 +78,7 @@ uint8_t *RenderingDeviceDriverGL46::buffer_map(BufferID p_buffer) {
 		return nullptr;
 	}
 
-	return (uint8_t *)glMapNamedBuffer(it->value, GL_READ_WRITE);
+	return (uint8_t *)GLMAPNAMEDBUFFER(it->value, GL_READ_WRITE);
 }
 
 void RenderingDeviceDriverGL46::buffer_unmap(BufferID p_buffer) {
@@ -89,7 +88,7 @@ void RenderingDeviceDriverGL46::buffer_unmap(BufferID p_buffer) {
 		return;
 	}
 
-	glUnmapNamedBuffer(it->value);
+	GLUNMAPNAMEDBUFFER(it->value);
 }
 
 uint8_t *RenderingDeviceDriverGL46::buffer_persistent_map_advance(BufferID p_buffer, uint64_t p_frames_drawn) {
@@ -101,7 +100,7 @@ uint8_t *RenderingDeviceDriverGL46::buffer_persistent_map_advance(BufferID p_buf
 
 	HashMap<uint64_t, uint8_t *>::Iterator pm = s_buffer_persistent_map.find(key);
 	if (!pm) {
-		uint8_t *ptr = (uint8_t *)glMapNamedBuffer(it->value, GL_READ_WRITE);
+		uint8_t *ptr = (uint8_t *)GLMAPNAMEDBUFFER(it->value, GL_READ_WRITE);
 		s_buffer_persistent_map[key] = ptr;
 		pm = s_buffer_persistent_map.find(key);
 	}
