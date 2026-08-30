@@ -16,7 +16,7 @@ static _ALWAYS_INLINE_ GLenum _gl_primitive_for(GLuint p_pipeline) {
 	return GL_TRIANGLES;
 }
 
-static _ALWAYS_INLINE_ CommandBufferData *_get_cb(CommandBufferID p_cmd_buffer) {
+static _ALWAYS_INLINE_ RenderingDeviceDriverGL46::CommandBufferData *_get_cb(CommandBufferID p_cmd_buffer) {
 	HashMap<uint64_t, CommandBufferData *>::Iterator it = command_buffers.find((uint64_t)p_cmd_buffer.id);
 	if (it == nullptr) {
 		return nullptr;
@@ -24,7 +24,7 @@ static _ALWAYS_INLINE_ CommandBufferData *_get_cb(CommandBufferID p_cmd_buffer) 
 	return it->value;
 }
 
-static _ALWAYS_INLINE_ GLuint _get_fb(FramebufferID p_framebuffer) {
+static _ALWAYS_INLINE_ GLuint _get_fb(RenderingDeviceDriver::FramebufferID p_framebuffer) {
 	HashMap<uint64_t, GLuint>::Iterator it = framebuffers.find((uint64_t)p_framebuffer.id);
 	if (it != nullptr) {
 		return it->value;
@@ -32,7 +32,7 @@ static _ALWAYS_INLINE_ GLuint _get_fb(FramebufferID p_framebuffer) {
 	return 0; // Swapchain default framebuffer (TODO: track explicitly).
 }
 
-static _ALWAYS_INLINE_ GLuint _get_buf(BufferID p_buffer) {
+static _ALWAYS_INLINE_ GLuint _get_buf(RenderingDeviceDriver::BufferID p_buffer) {
 	HashMap<uint64_t, GLuint>::Iterator it = buffers.find((uint64_t)p_buffer.id);
 	if (it != nullptr) {
 		return it->value;
@@ -40,7 +40,7 @@ static _ALWAYS_INLINE_ GLuint _get_buf(BufferID p_buffer) {
 	return 0;
 }
 
-static _ALWAYS_INLINE_ GLuint _get_tex(TextureID p_texture) {
+static _ALWAYS_INLINE_ GLuint _get_tex(RenderingDeviceDriver::TextureID p_texture) {
 	HashMap<uint64_t, GLuint>::Iterator it = textures.find((uint64_t)p_texture.id);
 	if (it != nullptr) {
 		return it->value;
@@ -91,7 +91,7 @@ void RenderingDeviceDriverGL46::command_begin_render_pass(CommandBufferID p_cmd_
 	RenderPassData *rp = (rp_it != nullptr) ? rp_it->value : nullptr;
 
 	GLuint fb = _get_fb(p_framebuffer);
-	glBindFramebuffer(GL_FRAMEBUFFER, fb);
+	GLBINDFRAMEBUFFER(GL_FRAMEBUFFER, fb);
 
 	if (rp != nullptr && fb != 0) {
 		if (rp->draw_buffers.size() > 0) {
@@ -167,17 +167,17 @@ void RenderingDeviceDriverGL46::command_render_clear_attachments(CommandBufferID
 			if (ac.aspect.has_flag(TEXTURE_ASPECT_STENCIL_BIT) && ac.aspect.has_flag(TEXTURE_ASPECT_DEPTH_BIT)) {
 				GLfloat depth = ac.value.depth;
 				GLuint stencil = ac.value.stencil;
-				glClearBufferfi(GL_DEPTH_STENCIL, 0, depth, stencil);
+				GLCLEARBUFFERFI(GL_DEPTH_STENCIL, 0, depth, stencil);
 			} else if (ac.aspect.has_flag(TEXTURE_ASPECT_DEPTH_BIT)) {
 				GLfloat depth = ac.value.depth;
-				glClearBufferfv(GL_DEPTH, 0, &depth);
+				GLCLEARBUFFERFV(GL_DEPTH, 0, &depth);
 			} else {
 				GLuint stencil = ac.value.stencil;
-				glClearBufferiv(GL_STENCIL, 0, (const GLint *)&stencil);
+				GLCLEARBUFFERIV(GL_STENCIL, 0, (const GLint *)&stencil);
 			}
 		} else {
 			const GLfloat c[4] = { ac.value.color.r, ac.value.color.g, ac.value.color.b, ac.value.color.a };
-			glClearBufferfv(GL_COLOR, ac.color_attachment, c);
+			GLCLEARBUFFERFV(GL_COLOR, ac.color_attachment, c);
 		}
 	}
 }
@@ -189,18 +189,18 @@ void RenderingDeviceDriverGL46::command_render_draw(CommandBufferID p_cmd_buffer
 	}
 
 	if (cb->pipeline != 0) {
-		glUseProgram(cb->pipeline);
+		GLUSEPROGRAM(cb->pipeline);
 	}
 	if (cb->vao != 0) {
-		glBindVertexArray(cb->vao);
+		GLBINDVERTEXARRAY(cb->vao);
 	}
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
 
 	if (p_first_instance != 0) {
-		glDrawArraysInstancedBaseInstance(mode, p_base_vertex, p_vertex_count, p_instance_count, p_first_instance);
+		GLDRAWARRAYSINSTANCEDBASEINSTANCE(mode, p_base_vertex, p_vertex_count, p_instance_count, p_first_instance);
 	} else {
-		glDrawArraysInstanced(mode, p_base_vertex, p_vertex_count, p_instance_count);
+		GLDRAWARRAYSINSTANCED(mode, p_base_vertex, p_vertex_count, p_instance_count);
 	}
 }
 
@@ -211,14 +211,14 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed(CommandBufferID p_cm
 	}
 
 	if (cb->pipeline != 0) {
-		glUseProgram(cb->pipeline);
+		GLUSEPROGRAM(cb->pipeline);
 	}
 	if (cb->vao != 0) {
-		glBindVertexArray(cb->vao);
+		GLBINDVERTEXARRAY(cb->vao);
 	}
 
 	if (cb->index_buffer != 0) {
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, cb->index_buffer);
+		GLBINDBUFFER(GL_ELEMENT_ARRAY_BUFFER, cb->index_buffer);
 	}
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
@@ -226,9 +226,9 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed(CommandBufferID p_cm
 	GLintptr index_offset = (GLintptr)(cb->index_offset + (uint64_t)p_first_index * index_size);
 
 	if (p_vertex_offset != 0 || p_first_instance != 0) {
-		glDrawElementsInstancedBaseVertexBaseInstance(mode, p_index_count, cb->index_type, (const void *)index_offset, p_instance_count, p_vertex_offset, p_first_instance);
+		GLDRAWELEMENTSINSTANCEDBASEVERTEXBASEINSTANCE(mode, p_index_count, cb->index_type, (const void *)index_offset, p_instance_count, p_vertex_offset, p_first_instance);
 	} else {
-		glDrawElementsInstanced(mode, p_index_count, cb->index_type, (const void *)index_offset, p_instance_count);
+		GLDRAWELEMENTSINSTANCED(mode, p_index_count, cb->index_type, (const void *)index_offset, p_instance_count);
 	}
 }
 
@@ -239,14 +239,14 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect(CommandBuff
 	}
 
 	if (cb->pipeline != 0) {
-		glUseProgram(cb->pipeline);
+		GLUSEPROGRAM(cb->pipeline);
 	}
 	if (cb->vao != 0) {
-		glBindVertexArray(cb->vao);
+		GLBINDVERTEXARRAY(cb->vao);
 	}
 
 	GLuint buf = _get_buf(p_indirect_buffer);
-	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, buf);
+	GLBINDBUFFER(GL_DRAW_INDIRECT_BUFFER, buf);
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
 	GLDRAWELEMENTSINDIRECT(mode, cb->index_type, (const void *)(size_t)p_offset);
@@ -259,10 +259,10 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect_count(Comma
 	}
 
 	if (cb->pipeline != 0) {
-		glUseProgram(cb->pipeline);
+		GLUSEPROGRAM(cb->pipeline);
 	}
 	if (cb->vao != 0) {
-		glBindVertexArray(cb->vao);
+		GLBINDVERTEXARRAY(cb->vao);
 	}
 
 	GLuint ibuf = _get_buf(p_indirect_buffer);
@@ -270,9 +270,9 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect_count(Comma
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
 
-	glBindBuffer(GL_PARAMETER_BUFFER, cbuf);
-	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, ibuf);
-	glDrawElementsIndirectCount(mode, cb->index_type, (const void *)(size_t)p_offset, (const void *)(size_t)p_count_buffer_offset, p_max_draw_count, p_stride);
+	GLBINDBUFFER(GL_PARAMETER_BUFFER, cbuf);
+	GLBINDBUFFER(GL_DRAW_INDIRECT_BUFFER, ibuf);
+	GLDRAWELEMENTSINDIRECTCOUNT(mode, cb->index_type, (const void *)(size_t)p_offset, (const void *)(size_t)p_count_buffer_offset, p_max_draw_count, p_stride);
 }
 
 void RenderingDeviceDriverGL46::command_render_draw_indirect(CommandBufferID p_cmd_buffer, BufferID p_indirect_buffer, uint64_t p_offset, uint32_t p_draw_count, uint32_t p_stride) {
@@ -282,14 +282,14 @@ void RenderingDeviceDriverGL46::command_render_draw_indirect(CommandBufferID p_c
 	}
 
 	if (cb->pipeline != 0) {
-		glUseProgram(cb->pipeline);
+		GLUSEPROGRAM(cb->pipeline);
 	}
 	if (cb->vao != 0) {
-		glBindVertexArray(cb->vao);
+		GLBINDVERTEXARRAY(cb->vao);
 	}
 
 	GLuint buf = _get_buf(p_indirect_buffer);
-	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, buf);
+	GLBINDBUFFER(GL_DRAW_INDIRECT_BUFFER, buf);
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
 
@@ -307,10 +307,10 @@ void RenderingDeviceDriverGL46::command_render_draw_indirect_count(CommandBuffer
 	}
 
 	if (cb->pipeline != 0) {
-		glUseProgram(cb->pipeline);
+		GLUSEPROGRAM(cb->pipeline);
 	}
 	if (cb->vao != 0) {
-		glBindVertexArray(cb->vao);
+		GLBINDVERTEXARRAY(cb->vao);
 	}
 
 	GLuint ibuf = _get_buf(p_indirect_buffer);
@@ -318,9 +318,9 @@ void RenderingDeviceDriverGL46::command_render_draw_indirect_count(CommandBuffer
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
 
-	glBindBuffer(GL_PARAMETER_BUFFER, cbuf);
-	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, ibuf);
-	glDrawArraysIndirectCount(mode, (const void *)(size_t)p_offset, (const void *)(size_t)p_count_buffer_offset, p_max_draw_count, p_stride);
+	GLBINDBUFFER(GL_PARAMETER_BUFFER, cbuf);
+	GLBINDBUFFER(GL_DRAW_INDIRECT_BUFFER, ibuf);
+	GLDRAWARRAYSINDIRECTCOUNT(mode, (const void *)(size_t)p_offset, (const void *)(size_t)p_count_buffer_offset, p_max_draw_count, p_stride);
 }
 
 void RenderingDeviceDriverGL46::command_render_bind_vertex_buffers(CommandBufferID p_cmd_buffer, uint32_t p_binding_count, const BufferID *p_buffers, const uint64_t *p_offsets, uint64_t p_dynamic_offsets) {
@@ -334,7 +334,7 @@ void RenderingDeviceDriverGL46::command_render_bind_vertex_buffers(CommandBuffer
 	if (cb->vao == 0) {
 		GLCREATEVERTEXARRAYS(1, &cb->vao);
 	}
-	glBindVertexArray(cb->vao);
+	GLBINDVERTEXARRAY(cb->vao);
 
 	for (uint32_t i = 0; i < p_binding_count; i++) {
 		GLuint buf = _get_buf(p_buffers[i]);
@@ -376,7 +376,7 @@ void RenderingDeviceDriverGL46::command_clear_buffer(CommandBufferID p_cmd_buffe
 
 	GLubyte zero = 0;
 	// Best-effort clear to zero. Internal format chosen for a byte-clear.
-	glClearNamedBufferSubData(buf, GL_R8, (GLintptr)p_offset, (GLsizeiptr)p_size, GL_RED, GL_UNSIGNED_BYTE, &zero);
+	GLCLEARNAMEDBUFFERSUBDATA(buf, GL_R8, (GLintptr)p_offset, (GLsizeiptr)p_size, GL_RED, GL_UNSIGNED_BYTE, &zero);
 }
 
 void RenderingDeviceDriverGL46::command_copy_buffer(CommandBufferID p_cmd_buffer, BufferID p_src_buffer, BufferID p_dst_buffer, VectorView<BufferCopyRegion> p_regions) {
@@ -390,7 +390,7 @@ void RenderingDeviceDriverGL46::command_copy_buffer(CommandBufferID p_cmd_buffer
 
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		const BufferCopyRegion &r = p_regions[i];
-		glCopyNamedBufferSubData(src, dst, (GLintptr)r.src_offset, (GLintptr)r.dst_offset, (GLsizeiptr)r.size);
+		GLCOPYNAMEDBUFFERSUBDATA(src, dst, (GLintptr)r.src_offset, (GLintptr)r.dst_offset, (GLsizeiptr)r.size);
 	}
 }
 
@@ -406,7 +406,7 @@ void RenderingDeviceDriverGL46::command_copy_texture(CommandBufferID p_cmd_buffe
 	// Best-effort: assume 2D textures (GL_TEXTURE_2D). Layered/cube targets TODO.
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		const TextureCopyRegion &r = p_regions[i];
-		glCopyImageSubData(
+		GLCOPYIMAGESUBDATA(
 				src, GL_TEXTURE_2D, r.src_subresources.mipmap, r.src_offset.x, r.src_offset.y, r.src_subresources.base_layer,
 				dst, GL_TEXTURE_2D, r.dst_subresources.mipmap, r.dst_offset.x, r.dst_offset.y, r.dst_subresources.base_layer,
 				r.size.x, r.size.y, r.size.z > 0 ? r.size.z : 1);
@@ -448,7 +448,7 @@ void RenderingDeviceDriverGL46::command_clear_color_texture(CommandBufferID p_cm
 	}
 
 	const GLfloat c[4] = { p_color.r, p_color.g, p_color.b, p_color.a };
-	glClearTexImage(tex, p_subresources.base_mipmap, GL_RGBA, GL_FLOAT, c);
+	GLCLEARTEXIMAGE(tex, p_subresources.base_mipmap, GL_RGBA, GL_FLOAT, c);
 }
 
 void RenderingDeviceDriverGL46::command_clear_depth_stencil_texture(CommandBufferID p_cmd_buffer, TextureID p_texture, TextureLayout p_texture_layout, float p_depth, uint8_t p_stencil, const TextureSubresourceRange &p_subresources) {
@@ -468,7 +468,7 @@ void RenderingDeviceDriverGL46::command_clear_depth_stencil_texture(CommandBuffe
 	} ds;
 	ds.depth = p_depth;
 	ds.stencil = p_stencil;
-	glClearTexImage(tex, p_subresources.base_mipmap, GL_DEPTH_STENCIL, GL_FLOAT_32_UNSIGNED_INT_24_8_REV, &ds);
+	GLCLEARTEXIMAGE(tex, p_subresources.base_mipmap, GL_DEPTH_STENCIL, GL_FLOAT_32_UNSIGNED_INT_24_8_REV, &ds);
 }
 
 void RenderingDeviceDriverGL46::command_copy_buffer_to_texture(CommandBufferID p_cmd_buffer, BufferID p_src_buffer, TextureID p_dst_texture, TextureLayout p_dst_texture_layout, VectorView<BufferTextureCopyRegion> p_regions) {
@@ -489,7 +489,7 @@ void RenderingDeviceDriverGL46::command_copy_buffer_to_texture(CommandBufferID p
 		if (r.row_pitch > 0) {
 			glPixelStorei(GL_UNPACK_ROW_LENGTH, r.row_pitch);
 		}
-		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, src);
+		GLBINDBUFFER(GL_PIXEL_UNPACK_BUFFER, src);
 		GLTEXTURESUBIMAGE3D(
 				dst,
 				r.texture_subresource.mipmap,
@@ -497,7 +497,7 @@ void RenderingDeviceDriverGL46::command_copy_buffer_to_texture(CommandBufferID p
 				r.texture_region_size.x, r.texture_region_size.y, r.texture_region_size.z > 0 ? r.texture_region_size.z : 1,
 				GL_RGBA, GL_UNSIGNED_BYTE,
 				(const void *)(size_t)r.buffer_offset);
-		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+		GLBINDBUFFER(GL_PIXEL_UNPACK_BUFFER, 0);
 		if (r.row_pitch > 0) {
 			glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 		}
@@ -518,13 +518,13 @@ void RenderingDeviceDriverGL46::command_copy_texture_to_buffer(CommandBufferID p
 
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		const BufferTextureCopyRegion &r = p_regions[i];
-		glBindBuffer(GL_PIXEL_PACK_BUFFER, dst);
+		GLBINDBUFFER(GL_PIXEL_PACK_BUFFER, dst);
 		GLGETTEXTUREIMAGE(
 				src,
 				r.texture_subresource.mipmap,
 				GL_RGBA, GL_UNSIGNED_BYTE,
 				r.texture_region_size.x * r.texture_region_size.y * (r.texture_region_size.z > 0 ? r.texture_region_size.z : 1) * 4,
 				(void *)(size_t)r.buffer_offset);
-		glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+		GLBINDBUFFER(GL_PIXEL_PACK_BUFFER, 0);
 	}
 }

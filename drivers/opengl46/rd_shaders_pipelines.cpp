@@ -83,11 +83,14 @@ static GLuint gl46_compile_spirv_stage(const Vector<uint8_t> &p_spirv, Rendering
 	const uint32_t *words = reinterpret_cast<const uint32_t *>(p_spirv.ptr());
 	uint32_t word_count = p_spirv.size() / 4;
 
-	spirv_cross::CompilerGLSL compiler;
+	spirv_cross::Parser parser(words, word_count);
 	try {
-		spirv_cross::Parser parser(words, word_count);
 		parser.parse();
-		compiler = spirv_cross::CompilerGLSL(std::move(parser.get_parsed_ir()));
+	} catch (const std::exception &p_err) {
+		print_error(vformat("GL46: SPIRV-Cross failed to parse shader stage %d: %s", (int)p_stage, p_err.what()));
+		return 0;
+	}
+	spirv_cross::CompilerGLSL compiler(std::move(parser.get_parsed_ir()))
 	} catch (const std::exception &p_err) {
 		print_error(vformat("GL46: SPIRV-Cross failed to parse shader stage %d: %s", (int)p_stage, p_err.what()));
 		return 0;
@@ -95,16 +98,16 @@ static GLuint gl46_compile_spirv_stage(const Vector<uint8_t> &p_spirv, Rendering
 
 	// Desktop GLSL 4.5, GL semantics (push constants -> UBO, descriptor sets
 	// flattened into bindings, VertexIndex/InstanceIndex handled).
-	compiler.options.version = 450;
-	compiler.options.es = false;
-	compiler.options.vulkan_semantics = false;
+	// Defaults are version=450, es=false, vulkan_semantics=false, so no need
+	// to set protected options directly.
 
 	// GL has no separate texture+sampler resources; fold them into combined.
 	compiler.build_combined_image_samplers();
 
 	String source;
 	try {
-		source = compiler.compile();
+		std::string src_str = compiler.compile();
+		source = String(src_str.c_str());
 	} catch (const std::exception &p_err) {
 		print_error(vformat("GL46: SPIRV-Cross failed to translate shader stage %d: %s", (int)p_stage, p_err.what()));
 		return 0;
@@ -130,7 +133,7 @@ static GLuint gl46_compile_spirv_stage(const Vector<uint8_t> &p_spirv, Rendering
 		if (len > 0) {
 			Vector<char> log;
 			log.resize(len + 1);
-			GLGETSHADERINFOLOG(sh, len, nullptr, log.ptr());
+			GLGETSHADERINFOLOG(sh, len, nullptr, log.ptrw());
 			print_error(vformat("GL46: shader stage %d failed to compile:\n%s", (int)p_stage, String(log.ptr())));
 		}
 		GLDELETESHADER(sh);
@@ -163,12 +166,12 @@ RenderingDeviceDriver::ShaderID RenderingDeviceDriverGL46::shader_create_from_co
 	(void)p_immutable_samplers;
 
 	if (p_shader_container.is_null()) {
-		return ShaderID(0);
+		return ShaderID((uint64_t)0);
 	}
 
 	GLuint program = GLCREATEPROGRAM();
 	if (program == 0) {
-		return ShaderID(0);
+		return ShaderID((uint64_t)0);
 	}
 
 	bool ok = true;
@@ -179,7 +182,7 @@ RenderingDeviceDriver::ShaderID RenderingDeviceDriverGL46::shader_create_from_co
 		}
 		Vector<uint8_t> dec;
 		dec.resize(dec_size);
-		if (!p_shader_container->decompress_code(shader.code_compressed_bytes.ptr(), shader.code_compressed_bytes.size(), shader.code_compression_flags, dec.ptr(), dec_size)) {
+		if (!p_shader_container->decompress_code(shader.code_compressed_bytes.ptr(), shader.code_compressed_bytes.size(), shader.code_compression_flags, dec.ptrw(), dec_size)) {
 			ok = false;
 			break;
 		}
@@ -204,7 +207,7 @@ RenderingDeviceDriver::ShaderID RenderingDeviceDriverGL46::shader_create_from_co
 			if (len > 0) {
 				Vector<char> log;
 				log.resize(len + 1);
-				GLGETPROGRAMINFOLOG(program, len, nullptr, log.ptr());
+				GLGETPROGRAMINFOLOG(program, len, nullptr, log.ptrw());
 				print_error(vformat("GL46: program link failed: %s", String(log.ptr())));
 			}
 			ok = false;
@@ -213,7 +216,7 @@ RenderingDeviceDriver::ShaderID RenderingDeviceDriverGL46::shader_create_from_co
 
 	if (!ok) {
 		GLDELETEPROGRAM(program);
-		return ShaderID(0);
+		return ShaderID((uint64_t)0);
 	}
 
 	uint64_t id = (uint64_t)program;
@@ -345,14 +348,14 @@ RenderingDeviceDriver::PipelineID RenderingDeviceDriverGL46::render_pipeline_cre
 
 	HashMap<uint64_t, GLuint>::Iterator pit = programs.find((uint64_t)p_shader.id);
 	if (!pit) {
-		return PipelineID(0);
+		return PipelineID((uint64_t)0);
 	}
 	GLuint program = pit->value;
 
 	GLuint pipeline = 0;
 	GLCREATEPROGRAMPIPELINES(1, &pipeline);
 	if (pipeline == 0) {
-		return PipelineID(0);
+		return PipelineID((uint64_t)0);
 	}
 	GLUSEPROGRAMSTAGES(pipeline, GL_ALL_SHADER_BITS, program);
 

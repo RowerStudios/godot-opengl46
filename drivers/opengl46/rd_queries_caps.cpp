@@ -36,10 +36,10 @@
 #include "servers/rendering/rendering_shader_container.h"
 
 // File-scoped static capability/format singletons returned by reference.
-static MultiviewCapabilities s_mv;
-static FragmentShadingRateCapabilities s_fsr;
-static FragmentDensityMapCapabilities s_fdm;
-static Capabilities s_caps;
+static RenderingDeviceDriver::MultiviewCapabilities s_mv;
+static RenderingDeviceDriver::FragmentShadingRateCapabilities s_fsr;
+static RenderingDeviceDriver::FragmentDensityMapCapabilities s_fdm;
+static RenderingDeviceDriver::Capabilities s_caps;
 static bool s_caps_initialized = false;
 
 RenderingDeviceDriver::QueryPoolID RenderingDeviceDriverGL46::timestamp_query_pool_create(uint32_t p_query_count) {
@@ -56,7 +56,7 @@ void RenderingDeviceDriverGL46::timestamp_query_pool_free(QueryPoolID p_pool_id)
 	HashMap<uint64_t, GLuint>::Iterator it = query_pools.find(p_pool_id.id);
 	if (it) {
 		GLDELETEQUERIES(1, &it->value);
-		query_pools.remove(p_pool_id.id);
+		query_pools.erase(p_pool_id.id);
 	}
 }
 
@@ -130,7 +130,7 @@ void RenderingDeviceDriverGL46::set_object_name(ObjectType p_type, ID p_driver_i
 		case OBJECT_TYPE_BUFFER: {
 			identifier = GL_BUFFER;
 			HashMap<uint64_t, GLuint>::Iterator it = buffers.find(p_driver_id.id);
-			found = it;
+			found = it != nullptr;
 			if (it) {
 				name = it->value;
 			}
@@ -138,7 +138,7 @@ void RenderingDeviceDriverGL46::set_object_name(ObjectType p_type, ID p_driver_i
 		case OBJECT_TYPE_TEXTURE: {
 			identifier = GL_TEXTURE;
 			HashMap<uint64_t, GLuint>::Iterator it = textures.find(p_driver_id.id);
-			found = it;
+			found = it != nullptr;
 			if (it) {
 				name = it->value;
 			}
@@ -146,7 +146,7 @@ void RenderingDeviceDriverGL46::set_object_name(ObjectType p_type, ID p_driver_i
 		case OBJECT_TYPE_SAMPLER: {
 			identifier = GL_SAMPLER;
 			HashMap<uint64_t, GLuint>::Iterator it = samplers.find(p_driver_id.id);
-			found = it;
+			found = it != nullptr;
 			if (it) {
 				name = it->value;
 			}
@@ -154,7 +154,7 @@ void RenderingDeviceDriverGL46::set_object_name(ObjectType p_type, ID p_driver_i
 		case OBJECT_TYPE_SHADER: {
 			identifier = GL_PROGRAM;
 			HashMap<uint64_t, GLuint>::Iterator it = programs.find(p_driver_id.id);
-			found = it;
+			found = it != nullptr;
 			if (it) {
 				name = it->value;
 			}
@@ -264,7 +264,7 @@ String RenderingDeviceDriverGL46::get_pipeline_cache_uuid() const {
 
 const RenderingDeviceDriver::Capabilities &RenderingDeviceDriverGL46::get_capabilities() const {
 	if (!s_caps_initialized) {
-		s_caps.device_family = DEVICE_OPENGL;
+		s_caps.device_family = DEVICE_VULKAN; // GL46 masquerades as Vulkan for RD
 		s_caps.version_major = 4;
 		s_caps.version_minor = 6;
 		s_caps_initialized = true;

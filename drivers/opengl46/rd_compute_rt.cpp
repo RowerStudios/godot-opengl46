@@ -11,13 +11,13 @@ static uint64_t s_accel_counter = 1;
 static uint64_t s_raytracing_pipeline_counter = 1;
 
 void RenderingDeviceDriverGL46::command_bind_compute_pipeline(CommandBufferID p_cmd_buffer, PipelineID p_pipeline) {
-	CommandBufferData **cb = command_buffers.get((uint64_t)p_cmd_buffer.id);
+	CommandBufferData *cb = command_buffers.find((uint64_t)p_cmd_buffer.id);
 	if (cb == nullptr || *cb == nullptr) {
 		return;
 	}
 
 	GLuint *program = pipelines.get((uint64_t)p_pipeline.id);
-	(*cb)->pipeline = (program != nullptr) ? *program : 0;
+	cb->pipeline = (program != nullptr) ? *program : 0;
 }
 
 void RenderingDeviceDriverGL46::command_bind_compute_uniform_sets(CommandBufferID p_cmd_buffer, VectorView<UniformSetID> p_uniform_sets, ShaderID p_shader, uint32_t p_first_set_index, uint32_t p_set_count, uint32_t p_dynamic_offsets) {
@@ -30,7 +30,7 @@ void RenderingDeviceDriverGL46::command_bind_compute_uniform_sets(CommandBufferI
 		}
 
 		UniformSetID set = p_uniform_sets[i];
-		UniformSetData **usd = uniform_sets.get((uint64_t)set.id);
+		HashMap<uint64_t, UniformSetData*>::Iterator __uit = uniform_sets.find((uint64_t)set.id); UniformSetData *usd = __uit ? __uit->value : nullptr;
 		if (usd == nullptr || *usd == nullptr) {
 			continue;
 		}
@@ -46,9 +46,9 @@ void RenderingDeviceDriverGL46::command_bind_compute_uniform_sets(CommandBufferI
 }
 
 void RenderingDeviceDriverGL46::command_compute_dispatch(CommandBufferID p_cmd_buffer, uint32_t p_x_groups, uint32_t p_y_groups, uint32_t p_z_groups) {
-	CommandBufferData **cb = command_buffers.get((uint64_t)p_cmd_buffer.id);
-	if (cb != nullptr && *cb != nullptr && (*cb)->pipeline != 0) {
-		glUseProgram((*cb)->pipeline);
+	CommandBufferData *cb = command_buffers.find((uint64_t)p_cmd_buffer.id);
+	if (cb != nullptr && *cb != nullptr && cb->pipeline != 0) {
+		GLUSEPROGRAM(cb->pipeline);
 	}
 
 	GLDISPATCHCOMPUTE(p_x_groups, p_y_groups, p_z_groups);
@@ -56,24 +56,24 @@ void RenderingDeviceDriverGL46::command_compute_dispatch(CommandBufferID p_cmd_b
 }
 
 void RenderingDeviceDriverGL46::command_compute_dispatch_indirect(CommandBufferID p_cmd_buffer, BufferID p_indirect_buffer, uint64_t p_offset) {
-	CommandBufferData **cb = command_buffers.get((uint64_t)p_cmd_buffer.id);
-	if (cb != nullptr && *cb != nullptr && (*cb)->pipeline != 0) {
-		glUseProgram((*cb)->pipeline);
+	CommandBufferData *cb = command_buffers.find((uint64_t)p_cmd_buffer.id);
+	if (cb != nullptr && *cb != nullptr && cb->pipeline != 0) {
+		GLUSEPROGRAM(cb->pipeline);
 	}
 
 	GLuint indirect = 0;
-	GLuint *buf = buffers.get((uint64_t)p_indirect_buffer.id);
+	HashMap<uint64_t, GLuint>::Iterator __it2 = buffers.find((uint64_t)p_indirect_buffer.id); GLuint buf = __it2 ? __it2->value : 0;
 	if (buf != nullptr) {
 		indirect = *buf;
 	}
 
-	glBindBuffer(GL_DISPATCH_INDIRECT_BUFFER, indirect);
+	GLBINDBUFFER(GL_DISPATCH_INDIRECT_BUFFER, indirect);
 	GLDISPATCHCOMPUTEINDIRECT((GLintptr)p_offset);
 }
 RenderingDeviceDriver::PipelineID RenderingDeviceDriverGL46::compute_pipeline_create(ShaderID p_shader, VectorView<PipelineSpecializationConstant> p_specialization_constants) {
 	// Build a compute pipeline that reuses the GL program stored for the shader.
 	// Specialization constants are ignored for now (best-effort).
-	GLuint *program = programs.get((uint64_t)p_shader.id);
+	HashMap<uint64_t, GLuint>::Iterator __it = programs.find((uint64_t)p_shader.id); GLuint program = __it ? __it->value : 0;
 	GLuint prog = (program != nullptr) ? *program : 0;
 
 	uint64_t new_id = s_pipeline_counter++;
