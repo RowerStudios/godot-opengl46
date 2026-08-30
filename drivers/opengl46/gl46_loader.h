@@ -129,6 +129,22 @@
 	GL46_F(void, GLFRAMEBUFFERTEXTURE2D, glFramebufferTexture2D, (GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level)) \
 	GL46_F(GLenum, GLCHECKFRAMEBUFFERSTATUS, glCheckFramebufferStatus, (GLenum target)) \
 
+	GL46_F(void, GLBINDBUFFER, glBindBuffer, (GLenum target, GLuint buffer)) \
+	GL46_F(void, GLBINDVERTEXARRAY, glBindVertexArray, (GLuint array)) \
+	GL46_F(void, GLCLEARBUFFERFI, glClearBufferfi, (GLenum buffer, GLint drawbuffer, GLfloat depth, GLint stencil)) \
+	GL46_F(void, GLCLEARBUFFERFV, glClearBufferfv, (GLenum buffer, GLint drawbuffer, const GLfloat *value)) \
+	GL46_F(void, GLCLEARBUFFERIV, glClearBufferiv, (GLenum buffer, GLint drawbuffer, const GLint *value)) \
+	GL46_F(void, GLCLEARNAMEDBUFFERSUBDATA, glClearNamedBufferSubData, (GLuint buffer, GLenum internalformat, GLintptr offset, GLsizeiptr size, GLenum format, GLenum type, const void *data)) \
+	GL46_F(void, GLCLEARTEXIMAGE, glClearTexImage, (GLuint texture, GLint level, GLenum format, GLenum type, const void *data)) \
+	GL46_F(void, GLCOPYIMAGESUBDATA, glCopyImageSubData, (GLuint srcName, GLenum srcTarget, GLint srcLevel, GLint srcX, GLint srcY, GLint srcZ, GLuint dstName, GLenum dstTarget, GLint dstLevel, GLint dstX, GLint dstY, GLint dstZ, GLsizei srcWidth, GLsizei srcHeight, GLsizei srcDepth)) \
+	GL46_F(void, GLCOPYNAMEDBUFFERSUBDATA, glCopyNamedBufferSubData, (GLuint readBuffer, GLuint writeBuffer, GLintptr readOffset, GLintptr writeOffset, GLsizeiptr size)) \
+	GL46_F(void, GLDRAWARRAYSINDIRECTCOUNT, glDrawArraysIndirectCount, (GLenum mode, const void *indirect, GLintptr drawcount, GLsizei maxdrawcount, GLsizei stride)) \
+	GL46_F(void, GLDRAWARRAYSINSTANCED, glDrawArraysInstanced, (GLenum mode, GLint first, GLsizei count, GLsizei instancecount)) \
+	GL46_F(void, GLDRAWARRAYSINSTANCEDBASEINSTANCE, glDrawArraysInstancedBaseInstance, (GLenum mode, GLint first, GLsizei count, GLsizei instancecount, GLuint baseinstance)) \
+	GL46_F(void, GLDRAWELEMENTSINDIRECTCOUNT, glDrawElementsIndirectCount, (GLenum mode, GLenum type, const void *indirect, GLintptr drawcount, GLsizei maxdrawcount, GLsizei stride)) \
+	GL46_F(void, GLDRAWELEMENTSINSTANCED, glDrawElementsInstanced, (GLenum mode, GLsizei count, GLenum type, const void *indices, GLsizei instancecount)) \
+	GL46_F(void, GLDRAWELEMENTSINSTANCEDBASEVERTEXBASEINSTANCE, glDrawElementsInstancedBaseVertexBaseInstance, (GLenum mode, GLsizei count, GLenum type, const void *indices, GLsizei instancecount, GLint basevertex, GLuint baseinstance)) \
+	GL46_F(void, GLUSEPROGRAM, glUseProgram, (GLuint program)) \
 #define GL46_F(ret, var, glname, args) extern ret (*var)args;
 GL46_FUNCS
 #undef GL46_F

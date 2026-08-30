@@ -483,6 +483,6 @@ void RenderingDeviceDriverGL46::command_bind_push_constants(CommandBufferID p_cm
 	// draw can upload it through a dedicated UBO (TODO in the draw path).
 	cb->push_constants.resize(p_first_index + p_data.size());
 	for (uint32_t i = 0; i < p_data.size(); i++) {
-		cb->push_constants[p_first_index + i] = p_data[i];
+		cb->push_constants.write[p_first_index + i] = p_data[i];
 	}
 }
