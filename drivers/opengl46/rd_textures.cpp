@@ -653,7 +653,7 @@ RenderingDeviceDriver::TextureID RenderingDeviceDriverGL46::texture_create_share
 	}
 	GLenum internalformat = gl_internalformat(view_format);
 
-	GLCREATETEXTUREVIEW(view, target, *original, internalformat, 0, 1, 0, 1);
+	GLTEXTUREVIEW(view, target, *original, internalformat, 0, 1, 0, 1);
 	apply_swizzle(view, p_view);
 
 	uint64_t id = s_texture_counter++;
@@ -682,7 +682,7 @@ RenderingDeviceDriver::TextureID RenderingDeviceDriverGL46::texture_create_share
 	uint32_t num_levels = p_mipmaps > 0 ? p_mipmaps : 1;
 	uint32_t num_layers = p_layers > 0 ? p_layers : 1;
 
-	GLCREATETEXTUREVIEW(view, target, *original, internalformat, p_mipmap, num_levels, p_layer, num_layers);
+	GLTEXTUREVIEW(view, target, *original, internalformat, p_mipmap, num_levels, p_layer, num_layers);
 	apply_swizzle(view, p_view);
 
 	uint64_t id = s_texture_counter++;

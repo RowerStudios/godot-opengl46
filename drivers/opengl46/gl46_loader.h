@@ -26,7 +26,7 @@
 	GL46_F(void, GLTEXTUREPARAMETERF, glTextureParameterf, (GLuint texture, GLenum pname, GLfloat param)) \
 	GL46_F(void, GLGENERATETEXTUREMIPMAP, glGenerateTextureMipmap, (GLuint texture)) \
 	GL46_F(void, GLGETTEXTUREIMAGE, glGetTextureImage, (GLuint texture, GLint level, GLenum format, GLenum type, GLsizei bufSize, void *pixels)) \
-	GL46_F(void, GLCREATETEXTUREVIEW, glCreateTextureView, (GLuint texture, GLenum target, GLuint origtexture, GLenum internalformat, GLuint minlevel, GLuint numlevels, GLuint minlayer, GLuint numlayers)) \
+	GL46_F(void, GLTEXTUREVIEW, glTextureView, (GLuint texture, GLenum target, GLuint origtexture, GLenum internalformat, GLuint minlevel, GLuint numlevels, GLuint minlayer, GLuint numlayers)) \
 	GL46_F(void, GLTEXTUREBUFFER, glTextureBuffer, (GLuint texture, GLenum internalformat, GLuint buffer)) \
 	GL46_F(void, GLBINDTEXTUREUNIT, glBindTextureUnit, (GLuint unit, GLuint texture)) \
 	GL46_F(void, GLBINDSAMPLER, glBindSampler, (GLuint unit, GLuint sampler)) \
@@ -54,7 +54,6 @@
 	GL46_F(void, GLLINKPROGRAM, glLinkProgram, (GLuint program)) \
 	GL46_F(void, GLGETPROGRAMIV, glGetProgramiv, (GLuint program, GLenum pname, GLint *params)) \
 	GL46_F(void, GLGETPROGRAMINFOLOG, glGetProgramInfoLog, (GLuint program, GLsizei bufSize, GLsizei *length, GLchar *infoLog)) \
-	GL46_F(GLuint, GLCREATEPROGRAMPIPELINE, glCreateProgramPipeline, (void)) \
 	GL46_F(void, GLGENPROGRAMPIPELINES, glGenProgramPipelines, (GLsizei n, GLuint *pipelines)) \
 	GL46_F(GLuint, GLCREATESHADERPROGRAMV, glCreateShaderProgramv, (GLenum type, GLsizei count, const GLchar *const *strings)) \
 	GL46_F(GLuint, GLCREATESHADER, glCreateShader, (GLenum type)) \
@@ -126,7 +125,7 @@
 	GL46_F(void, GLSAMPLERPARAMETERFV, glSamplerParameterfv, (GLuint sampler, GLenum pname, const GLfloat *param)) \
 	GL46_F(void, GLGENFRAMEBUFFERS, glGenFramebuffers, (GLsizei n, GLuint *framebuffers)) \
 
-#define GL46_F(ret, var, glname, args) extern PFN##var##PROC var;
+#define GL46_F(ret, var, glname, args) extern ret (*var)args;
 GL46_FUNCS
 #undef GL46_F
 
