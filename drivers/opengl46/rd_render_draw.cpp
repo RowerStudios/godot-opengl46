@@ -16,37 +16,9 @@ static _ALWAYS_INLINE_ GLenum _gl_primitive_for(GLuint p_pipeline) {
 	return GL_TRIANGLES;
 }
 
-static _ALWAYS_INLINE_ RenderingDeviceDriverGL46::CommandBufferData *_get_cb(CommandBufferID p_cmd_buffer) {
-	HashMap<uint64_t, CommandBufferData *>::Iterator it = command_buffers.find((uint64_t)p_cmd_buffer.id);
-	if (it == nullptr) {
-		return nullptr;
-	}
-	return it->value;
-}
 
-static _ALWAYS_INLINE_ GLuint _get_fb(RenderingDeviceDriver::FramebufferID p_framebuffer) {
-	HashMap<uint64_t, GLuint>::Iterator it = framebuffers.find((uint64_t)p_framebuffer.id);
-	if (it != nullptr) {
-		return it->value;
-	}
-	return 0; // Swapchain default framebuffer (TODO: track explicitly).
-}
 
-static _ALWAYS_INLINE_ GLuint _get_buf(RenderingDeviceDriver::BufferID p_buffer) {
-	HashMap<uint64_t, GLuint>::Iterator it = buffers.find((uint64_t)p_buffer.id);
-	if (it != nullptr) {
-		return it->value;
-	}
-	return 0;
-}
 
-static _ALWAYS_INLINE_ GLuint _get_tex(RenderingDeviceDriver::TextureID p_texture) {
-	HashMap<uint64_t, GLuint>::Iterator it = textures.find((uint64_t)p_texture.id);
-	if (it != nullptr) {
-		return it->value;
-	}
-	return 0;
-}
 
 RenderingDeviceDriver::RenderPassID RenderingDeviceDriverGL46::render_pass_create(VectorView<Attachment> p_attachments, VectorView<Subpass> p_subpasses, VectorView<SubpassDependency> p_subpass_dependencies, uint32_t p_view_count, AttachmentReference p_fragment_density_map_attachment) {
 	// Allocate a fresh id from a process-wide counter.
@@ -81,7 +53,7 @@ void RenderingDeviceDriverGL46::render_pass_free(RenderPassID p_render_pass) {
 }
 
 void RenderingDeviceDriverGL46::command_begin_render_pass(CommandBufferID p_cmd_buffer, RenderPassID p_render_pass, FramebufferID p_framebuffer, CommandBufferType p_cmd_buffer_type, const Rect2i &p_rect, VectorView<RenderPassClearValue> p_clear_values) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
@@ -90,7 +62,7 @@ void RenderingDeviceDriverGL46::command_begin_render_pass(CommandBufferID p_cmd_
 	HashMap<uint64_t, RenderPassData *>::Iterator rp_it = render_passes.find(rp_key);
 	RenderPassData *rp = (rp_it != nullptr) ? rp_it->value : nullptr;
 
-	GLuint fb = _get_fb(p_framebuffer);
+	HashMap<uint64_t, GLuint>::Iterator __it_fb = framebuffers.find((uint64_t)p_framebuffer.id); GLuint fb = __it_fb ? __it_fb->value : 0;
 	GLBINDFRAMEBUFFER(GL_FRAMEBUFFER, fb);
 
 	if (rp != nullptr && fb != 0) {
@@ -135,7 +107,7 @@ void RenderingDeviceDriverGL46::command_next_render_subpass(CommandBufferID p_cm
 }
 
 void RenderingDeviceDriverGL46::command_render_set_viewport(CommandBufferID p_cmd_buffer, VectorView<Rect2i> p_viewports) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr || p_viewports.size() == 0) {
 		return;
 	}
@@ -145,7 +117,7 @@ void RenderingDeviceDriverGL46::command_render_set_viewport(CommandBufferID p_cm
 }
 
 void RenderingDeviceDriverGL46::command_render_set_scissor(CommandBufferID p_cmd_buffer, VectorView<Rect2i> p_scissors) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr || p_scissors.size() == 0) {
 		return;
 	}
@@ -155,7 +127,7 @@ void RenderingDeviceDriverGL46::command_render_set_scissor(CommandBufferID p_cmd
 }
 
 void RenderingDeviceDriverGL46::command_render_clear_attachments(CommandBufferID p_cmd_buffer, VectorView<AttachmentClear> p_attachment_clears, VectorView<Rect2i> p_rects) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
@@ -183,7 +155,7 @@ void RenderingDeviceDriverGL46::command_render_clear_attachments(CommandBufferID
 }
 
 void RenderingDeviceDriverGL46::command_render_draw(CommandBufferID p_cmd_buffer, uint32_t p_vertex_count, uint32_t p_instance_count, uint32_t p_base_vertex, uint32_t p_first_instance) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
@@ -205,7 +177,7 @@ void RenderingDeviceDriverGL46::command_render_draw(CommandBufferID p_cmd_buffer
 }
 
 void RenderingDeviceDriverGL46::command_render_draw_indexed(CommandBufferID p_cmd_buffer, uint32_t p_index_count, uint32_t p_instance_count, uint32_t p_first_index, int32_t p_vertex_offset, uint32_t p_first_instance) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
@@ -233,7 +205,7 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed(CommandBufferID p_cm
 }
 
 void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect(CommandBufferID p_cmd_buffer, BufferID p_indirect_buffer, uint64_t p_offset, uint32_t p_draw_count, uint32_t p_stride) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
@@ -245,7 +217,7 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect(CommandBuff
 		GLBINDVERTEXARRAY(cb->vao);
 	}
 
-	GLuint buf = _get_buf(p_indirect_buffer);
+	HashMap<uint64_t, GLuint>::Iterator __it_buf = buffers.find((uint64_t)p_indirect_buffer.id); GLuint buf = __it_buf ? __it_buf->value : 0;
 	GLBINDBUFFER(GL_DRAW_INDIRECT_BUFFER, buf);
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
@@ -253,7 +225,7 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect(CommandBuff
 }
 
 void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect_count(CommandBufferID p_cmd_buffer, BufferID p_indirect_buffer, uint64_t p_offset, BufferID p_count_buffer, uint64_t p_count_buffer_offset, uint32_t p_max_draw_count, uint32_t p_stride) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
@@ -265,8 +237,8 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect_count(Comma
 		GLBINDVERTEXARRAY(cb->vao);
 	}
 
-	GLuint ibuf = _get_buf(p_indirect_buffer);
-	GLuint cbuf = _get_buf(p_count_buffer);
+	HashMap<uint64_t, GLuint>::Iterator __it_ibuf = buffers.find((uint64_t)p_indirect_buffer.id); GLuint ibuf = __it_ibuf ? __it_ibuf->value : 0;
+	HashMap<uint64_t, GLuint>::Iterator __it_cbuf = buffers.find((uint64_t)p_count_buffer.id); GLuint cbuf = __it_cbuf ? __it_cbuf->value : 0;
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
 
@@ -276,7 +248,7 @@ void RenderingDeviceDriverGL46::command_render_draw_indexed_indirect_count(Comma
 }
 
 void RenderingDeviceDriverGL46::command_render_draw_indirect(CommandBufferID p_cmd_buffer, BufferID p_indirect_buffer, uint64_t p_offset, uint32_t p_draw_count, uint32_t p_stride) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
@@ -288,7 +260,7 @@ void RenderingDeviceDriverGL46::command_render_draw_indirect(CommandBufferID p_c
 		GLBINDVERTEXARRAY(cb->vao);
 	}
 
-	GLuint buf = _get_buf(p_indirect_buffer);
+	HashMap<uint64_t, GLuint>::Iterator __it_buf = buffers.find((uint64_t)p_indirect_buffer.id); GLuint buf = __it_buf ? __it_buf->value : 0;
 	GLBINDBUFFER(GL_DRAW_INDIRECT_BUFFER, buf);
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
@@ -301,7 +273,7 @@ void RenderingDeviceDriverGL46::command_render_draw_indirect(CommandBufferID p_c
 }
 
 void RenderingDeviceDriverGL46::command_render_draw_indirect_count(CommandBufferID p_cmd_buffer, BufferID p_indirect_buffer, uint64_t p_offset, BufferID p_count_buffer, uint64_t p_count_buffer_offset, uint32_t p_max_draw_count, uint32_t p_stride) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
@@ -313,8 +285,8 @@ void RenderingDeviceDriverGL46::command_render_draw_indirect_count(CommandBuffer
 		GLBINDVERTEXARRAY(cb->vao);
 	}
 
-	GLuint ibuf = _get_buf(p_indirect_buffer);
-	GLuint cbuf = _get_buf(p_count_buffer);
+	HashMap<uint64_t, GLuint>::Iterator __it_ibuf = buffers.find((uint64_t)p_indirect_buffer.id); GLuint ibuf = __it_ibuf ? __it_ibuf->value : 0;
+	HashMap<uint64_t, GLuint>::Iterator __it_cbuf = buffers.find((uint64_t)p_count_buffer.id); GLuint cbuf = __it_cbuf ? __it_cbuf->value : 0;
 
 	GLenum mode = _gl_primitive_for(cb->pipeline);
 
@@ -324,7 +296,7 @@ void RenderingDeviceDriverGL46::command_render_draw_indirect_count(CommandBuffer
 }
 
 void RenderingDeviceDriverGL46::command_render_bind_vertex_buffers(CommandBufferID p_cmd_buffer, uint32_t p_binding_count, const BufferID *p_buffers, const uint64_t *p_offsets, uint64_t p_dynamic_offsets) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
@@ -337,7 +309,7 @@ void RenderingDeviceDriverGL46::command_render_bind_vertex_buffers(CommandBuffer
 	GLBINDVERTEXARRAY(cb->vao);
 
 	for (uint32_t i = 0; i < p_binding_count; i++) {
-		GLuint buf = _get_buf(p_buffers[i]);
+		HashMap<uint64_t, GLuint>::Iterator __it_buf = buffers.find((uint64_t)p_buffers[i].id); GLuint buf = __it_buf ? __it_buf->value : 0;
 		cb->vertex_bindings[i] = buf;
 		// Stride is provided by the vertex format (bound separately); default 0.
 		GLBINDVERTEXBUFFER(i, buf, p_offsets[i], 0);
@@ -345,12 +317,12 @@ void RenderingDeviceDriverGL46::command_render_bind_vertex_buffers(CommandBuffer
 }
 
 void RenderingDeviceDriverGL46::command_render_bind_index_buffer(CommandBufferID p_cmd_buffer, BufferID p_buffer, IndexBufferFormat p_format, uint64_t p_offset) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
 
-	cb->index_buffer = _get_buf(p_buffer);
+	{ HashMap<uint64_t, GLuint>::Iterator __it_b = buffers.find((uint64_t)p_buffer.id); cb->index_buffer = __it_b ? __it_b->value : 0; }
 	cb->index_offset = p_offset;
 	cb->index_type = (p_format == INDEX_BUFFER_FORMAT_UINT16) ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
 }
@@ -364,12 +336,12 @@ void RenderingDeviceDriverGL46::command_render_set_line_width(CommandBufferID p_
 }
 
 void RenderingDeviceDriverGL46::command_clear_buffer(CommandBufferID p_cmd_buffer, BufferID p_buffer, uint64_t p_offset, uint64_t p_size) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
 
-	GLuint buf = _get_buf(p_buffer);
+	HashMap<uint64_t, GLuint>::Iterator __it_buf = buffers.find((uint64_t)p_buffer.id); GLuint buf = __it_buf ? __it_buf->value : 0;
 	if (buf == 0) {
 		return;
 	}
@@ -380,13 +352,13 @@ void RenderingDeviceDriverGL46::command_clear_buffer(CommandBufferID p_cmd_buffe
 }
 
 void RenderingDeviceDriverGL46::command_copy_buffer(CommandBufferID p_cmd_buffer, BufferID p_src_buffer, BufferID p_dst_buffer, VectorView<BufferCopyRegion> p_regions) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
 
-	GLuint src = _get_buf(p_src_buffer);
-	GLuint dst = _get_buf(p_dst_buffer);
+	HashMap<uint64_t, GLuint>::Iterator __it_src2 = buffers.find((uint64_t)p_src_buffer.id); GLuint src = __it_src2 ? __it_src2->value : 0;
+	HashMap<uint64_t, GLuint>::Iterator __it_dst2 = buffers.find((uint64_t)p_dst_buffer.id); GLuint dst = __it_dst2 ? __it_dst2->value : 0;
 
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
 		const BufferCopyRegion &r = p_regions[i];
@@ -395,13 +367,13 @@ void RenderingDeviceDriverGL46::command_copy_buffer(CommandBufferID p_cmd_buffer
 }
 
 void RenderingDeviceDriverGL46::command_copy_texture(CommandBufferID p_cmd_buffer, TextureID p_src_texture, TextureLayout p_src_texture_layout, TextureID p_dst_texture, TextureLayout p_dst_texture_layout, VectorView<TextureCopyRegion> p_regions) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
 
-	GLuint src = _get_tex(p_src_texture);
-	GLuint dst = _get_tex(p_dst_texture);
+	HashMap<uint64_t, GLuint>::Iterator __it_src = textures.find((uint64_t)p_src_texture.id); GLuint src = __it_src ? __it_src->value : 0;
+	HashMap<uint64_t, GLuint>::Iterator __it_dst = textures.find((uint64_t)p_dst_texture.id); GLuint dst = __it_dst ? __it_dst->value : 0;
 
 	// Best-effort: assume 2D textures (GL_TEXTURE_2D). Layered/cube targets TODO.
 	for (uint32_t i = 0; i < p_regions.size(); i++) {
@@ -414,13 +386,13 @@ void RenderingDeviceDriverGL46::command_copy_texture(CommandBufferID p_cmd_buffe
 }
 
 void RenderingDeviceDriverGL46::command_resolve_texture(CommandBufferID p_cmd_buffer, TextureID p_src_texture, TextureLayout p_src_texture_layout, uint32_t p_src_layer, uint32_t p_src_mipmap, TextureID p_dst_texture, TextureLayout p_dst_texture_layout, uint32_t p_dst_layer, uint32_t p_dst_mipmap) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
 
-	GLuint src = _get_tex(p_src_texture);
-	GLuint dst = _get_tex(p_dst_texture);
+	HashMap<uint64_t, GLuint>::Iterator __it_src = textures.find((uint64_t)p_src_texture.id); GLuint src = __it_src ? __it_src->value : 0;
+	HashMap<uint64_t, GLuint>::Iterator __it_dst = textures.find((uint64_t)p_dst_texture.id); GLuint dst = __it_dst ? __it_dst->value : 0;
 
 	// Best-effort resolve via blit through temporary FBOs (dimensions unknown here;
 	// caller is expected to have sized things consistently). Layer selection TODO.
@@ -437,12 +409,12 @@ void RenderingDeviceDriverGL46::command_resolve_texture(CommandBufferID p_cmd_bu
 }
 
 void RenderingDeviceDriverGL46::command_clear_color_texture(CommandBufferID p_cmd_buffer, TextureID p_texture, TextureLayout p_texture_layout, const Color &p_color, const TextureSubresourceRange &p_subresources) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
 
-	GLuint tex = _get_tex(p_texture);
+	HashMap<uint64_t, GLuint>::Iterator __it_tex = textures.find((uint64_t)p_texture.id); GLuint tex = __it_tex ? __it_tex->value : 0;
 	if (tex == 0) {
 		return;
 	}
@@ -452,12 +424,12 @@ void RenderingDeviceDriverGL46::command_clear_color_texture(CommandBufferID p_cm
 }
 
 void RenderingDeviceDriverGL46::command_clear_depth_stencil_texture(CommandBufferID p_cmd_buffer, TextureID p_texture, TextureLayout p_texture_layout, float p_depth, uint8_t p_stencil, const TextureSubresourceRange &p_subresources) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
 
-	GLuint tex = _get_tex(p_texture);
+	HashMap<uint64_t, GLuint>::Iterator __it_tex = textures.find((uint64_t)p_texture.id); GLuint tex = __it_tex ? __it_tex->value : 0;
 	if (tex == 0) {
 		return;
 	}
@@ -472,13 +444,13 @@ void RenderingDeviceDriverGL46::command_clear_depth_stencil_texture(CommandBuffe
 }
 
 void RenderingDeviceDriverGL46::command_copy_buffer_to_texture(CommandBufferID p_cmd_buffer, BufferID p_src_buffer, TextureID p_dst_texture, TextureLayout p_dst_texture_layout, VectorView<BufferTextureCopyRegion> p_regions) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
 
-	GLuint src = _get_buf(p_src_buffer);
-	GLuint dst = _get_tex(p_dst_texture);
+	HashMap<uint64_t, GLuint>::Iterator __it_src2 = buffers.find((uint64_t)p_src_buffer.id); GLuint src = __it_src2 ? __it_src2->value : 0;
+	HashMap<uint64_t, GLuint>::Iterator __it_dst = textures.find((uint64_t)p_dst_texture.id); GLuint dst = __it_dst ? __it_dst->value : 0;
 	if (src == 0 || dst == 0) {
 		return;
 	}
@@ -505,13 +477,13 @@ void RenderingDeviceDriverGL46::command_copy_buffer_to_texture(CommandBufferID p
 }
 
 void RenderingDeviceDriverGL46::command_copy_texture_to_buffer(CommandBufferID p_cmd_buffer, TextureID p_src_texture, TextureLayout p_src_texture_layout, BufferID p_dst_buffer, VectorView<BufferTextureCopyRegion> p_regions) {
-	CommandBufferData *cb = _get_cb(p_cmd_buffer);
+	HashMap<uint64_t, CommandBufferData*>::Iterator __it_cb = command_buffers.find((uint64_t)p_cmd_buffer.id); CommandBufferData *cb = __it_cb ? __it_cb->value : nullptr;
 	if (cb == nullptr) {
 		return;
 	}
 
-	GLuint src = _get_tex(p_src_texture);
-	GLuint dst = _get_buf(p_dst_buffer);
+	HashMap<uint64_t, GLuint>::Iterator __it_src = textures.find((uint64_t)p_src_texture.id); GLuint src = __it_src ? __it_src->value : 0;
+	HashMap<uint64_t, GLuint>::Iterator __it_dst2 = buffers.find((uint64_t)p_dst_buffer.id); GLuint dst = __it_dst2 ? __it_dst2->value : 0;
 	if (src == 0 || dst == 0) {
 		return;
 	}

@@ -70,7 +70,7 @@ static GLXContext gl46_create_context(Display *p_display, ::Window p_window) {
 
 RenderingContextDriverGL46X11::RenderingContextDriverGL46X11() {
 	device.name = "OpenGL 4.6";
-	device.vendor = Device::VENDOR_UNKNOWN;
+	device.vendor = "Unknown";
 	device.type = DEVICE_TYPE_DISCRETE_GPU;
 }
 
