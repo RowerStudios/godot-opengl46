@@ -69,6 +69,9 @@
 #ifdef VULKAN_ENABLED
 #include "x11/rendering_context_driver_vulkan_x11.h"
 #endif
+#ifdef OPENGL46_ENABLED
+#include "drivers/opengl46/rendering_context_driver_gl46.h"
+#endif
 
 #include "servers/rendering/renderer_rd/renderer_compositor_rd.h"
 #endif
@@ -6374,6 +6377,9 @@ Vector<String> DisplayServerX11::get_rendering_drivers_func() {
 	drivers.push_back("opengl3");
 	drivers.push_back("opengl3_es");
 #endif
+#ifdef OPENGL46_ENABLED
+	drivers.push_back("opengl46");
+#endif
 	drivers.push_back("dummy");
 
 	return drivers;
@@ -6705,11 +6711,20 @@ DisplayServerEnums::WindowID DisplayServerX11::_create_window(DisplayServerEnums
 #ifdef VULKAN_ENABLED
 				RenderingContextDriverVulkanX11::WindowPlatformData vulkan;
 #endif
+#ifdef OPENGL46_ENABLED
+				RenderingContextDriverGL46X11::WindowPlatformData gl46;
+#endif
 			} wpd;
 #ifdef VULKAN_ENABLED
 			if (rendering_driver == "vulkan") {
 				wpd.vulkan.window = wd.x11_window;
 				wpd.vulkan.display = x11_display;
+			}
+#endif
+#ifdef OPENGL46_ENABLED
+			if (rendering_driver == "opengl46") {
+				wpd.gl46.window = wd.x11_window;
+				wpd.gl46.display = x11_display;
 			}
 #endif
 			Error err = rendering_context->window_create(id, &wpd);
@@ -7161,6 +7176,11 @@ DisplayServerX11::DisplayServerX11(const String &p_rendering_driver, DisplayServ
 		rendering_context = memnew(RenderingContextDriverVulkanX11);
 	}
 #endif // VULKAN_ENABLED
+#ifdef OPENGL46_ENABLED
+	if (rendering_driver == "opengl46") {
+		rendering_context = memnew(RenderingContextDriverGL46X11);
+	}
+#endif // OPENGL46_ENABLED
 
 	if (rendering_context) {
 		if (rendering_context->initialize() != OK) {

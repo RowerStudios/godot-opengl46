@@ -545,6 +545,8 @@ def configure(env: "SConsEnvironment"):
 
     if env["opengl3"]:
         env.Append(CPPDEFINES=["GLES3_ENABLED"])
+        # OpenGL 4.6 Forward+ backend (scaffold). Shares the GL/X11 stack with GLES3.
+        env.Append(CPPDEFINES=["OPENGL46_ENABLED"])
 
     env.Append(LIBS=["pthread"])
 

@@ -2465,6 +2465,14 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 	if (default_renderer_mobile.is_empty()) {
 		default_renderer_mobile = "gl_compatibility";
 	}
+#endif
+
+#ifdef OPENGL46_ENABLED
+	// OpenGL 4.6 Forward+ backend (scaffold).
+	if (!renderer_hints.is_empty()) {
+		renderer_hints += ",";
+	}
+	renderer_hints += "gl_forward_plus";
 	// Default to Compatibility when using the project manager.
 	if (rendering_driver.is_empty() && rendering_method.is_empty() && project_manager) {
 		rendering_driver = "opengl3";
@@ -2477,6 +2485,7 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		if (rendering_method != "forward_plus" &&
 				rendering_method != "mobile" &&
 				rendering_method != "gl_compatibility" &&
+				rendering_method != "gl_forward_plus" &&
 				rendering_method != "dummy") {
 			OS::get_singleton()->print("Unknown rendering method '%s', aborting.\nValid options are ",
 					rendering_method.utf8().get_data());
@@ -2551,11 +2560,15 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 		if (rendering_method.is_empty()) {
 			if (rendering_driver == "dummy") {
 				rendering_method = "dummy";
-			} else if (rendering_driver == "opengl3" || rendering_driver == "opengl3_angle" || rendering_driver == "opengl3_es") {
-				rendering_method = "gl_compatibility";
-			} else {
-				rendering_method = "forward_plus";
-			}
+		} else if (rendering_driver == "opengl3" || rendering_driver == "opengl3_angle" || rendering_driver == "opengl3_es") {
+			rendering_method = "gl_compatibility";
+#ifdef OPENGL46_ENABLED
+		} else if (rendering_driver == "opengl46") {
+			rendering_method = "gl_forward_plus";
+#endif
+		} else {
+			rendering_method = "forward_plus";
+		}
 		}
 
 		// Now validate whether the selected driver matches with the renderer.
@@ -2577,6 +2590,11 @@ Error Main::setup(const char *execpath, int argc, char *argv[], bool p_second_ph
 			available_drivers.push_back("opengl3");
 			available_drivers.push_back("opengl3_angle");
 			available_drivers.push_back("opengl3_es");
+		}
+#endif
+#ifdef OPENGL46_ENABLED
+		if (rendering_method == "gl_forward_plus") {
+			available_drivers.push_back("opengl46");
 		}
 #endif
 		if (rendering_method == "dummy") {
